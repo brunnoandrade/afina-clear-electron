@@ -49,7 +49,7 @@ Cada fase termina com o app abrindo, os testes passando e um resumo do que mudou
 
 ### Fase 0: base
 - [x] Iniciar git e separar o código de tela em um arquivo por aba.
-- [x] Camada única de segurança para apagar e encerrar, usada por todas as funções.
+- [ ] Camada única de segurança para apagar e encerrar, usada por todas as funções.
 - [x] Histórico de ações (o que, quando, quanto liberou).
 - [x] Testes com `node:test`: leitura da saída de `ps`, `vm_stat`, `du`, `lsof` e as regras de segurança (caminho fora da análise, symlink, processo do sistema, PID reaproveitado).
 
@@ -65,9 +65,9 @@ Pronto quando: todas as abas usam o mesmo padrão nos dois temas.
 
 ### Fase 2: desempenho (o coração do app)
 - [x] **Diagnóstico**: nota de 0 a 100 com regras visíveis (memória, swap, disco livre, temperatura, itens de inicialização, tempo ligado) e a lista "o que fazer agora".
-- [x] **Inicialização**: listar LaunchAgents, LaunchDaemons e itens de login, mostrar quanto cada um consome, desativar e reativar.
+- [ ] **Inicialização**: listar LaunchAgents, LaunchDaemons e itens de login, mostrar quanto cada um consome, desativar e reativar.
 - [x] **Memória por app**: somar os processos auxiliares ao app principal (Firefox, VS Code, Docker) e encerrar pelo app.
-- [x] **Serviços de desenvolvimento**: portas em uso, MySQL, MongoDB e Docker, com parar e iniciar.
+- [ ] **Serviços de desenvolvimento**: portas em uso, MySQL, MongoDB e Docker, com parar e iniciar.
 - [x] **Antes e depois**: registrar memória, swap e processador ao aplicar uma ação, para mostrar se adiantou.
 
 Pronto quando: dá para descobrir o que pesa no Mac e desligar em poucos cliques, com volta.
@@ -86,12 +86,20 @@ Pronto quando: dá para descobrir o que pesa no Mac e desligar em poucos cliques
 
 ### Fase 5: manutenção e ajustes que faltam
 - [x] S.M.A.R.T., snapshots APFS, índice do Mail, esvaziar Lixo.
-- [x] Ajustes de animação e efeitos, com "restaurar tudo" que devolve o valor anterior (hoje volta ao padrão do macOS).
+- [ ] Ajustes de animação e efeitos, com "restaurar tudo" que devolve o valor anterior (hoje volta ao padrão do macOS).
 
 ### Fase 6: entrega
 - [x] Testes de tela com Playwright no Electron, usando dados falsos, sem tocar no sistema.
 - [x] Ícone, `.app` instalável e ícone na barra de menus.
 - [x] README com o que cada função faz e o risco dela.
+
+## Pendências desta execução
+
+- A trava única não cobre o índice do Mail nem o "Encerrar" dos Projetos, que têm checagens próprias.
+- Itens de login não são listados; há um botão que abre os Ajustes do macOS.
+- Docker não tem parar e iniciar; só o Homebrew.
+- Falta o "restaurar tudo" nos Ajustes (desmarcar um a um já devolve o valor anterior).
+- As fases 0 a 6 ficaram em um único commit, e não um por fase.
 
 ## Fora do plano por enquanto
 Venda, licenças, site e assinatura na Apple. A aba Jogos fica como está.
