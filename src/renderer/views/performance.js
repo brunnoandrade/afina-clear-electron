@@ -87,7 +87,7 @@ views.performance = {
 views.startup = {
   title: 'Inicialização',
   async render(show) {
-    const items = await call('startup.list')
+    const [items, login] = await Promise.all([call('startup.list'), call('startup.btm')])
     show(
       header(
         'Inicialização',
@@ -123,6 +123,11 @@ views.startup = {
               )
             }),
           )
+        : empty('Nenhum item encontrado.'),
+      h('h3', { textContent: 'Itens de login do macOS' }),
+      h('p', { className: 'muted', style: 'margin-bottom: 10px', textContent: 'Só leitura: quem liga e desliga é o macOS. Use o botão "Itens de login do macOS" acima.' }),
+      login.length
+        ? card(login.map((item) => row(info(item.name ?? item.developer, `${item.developer && item.name ? `${item.developer} · ` : ''}${item.type}`, item.identifier), h('span', { className: item.active ? 'tag care' : 'tag safe', textContent: item.blocked ? 'Bloqueado' : item.active ? 'Ativo' : 'Desligado' }))))
         : empty('Nenhum item encontrado.'),
     )
   },

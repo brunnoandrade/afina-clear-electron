@@ -18,15 +18,20 @@ Central de análise e desempenho do Mac.
 | Visão geral | Nota de saúde e processos pesados | Encerrar perde o que não foi salvo |
 | Desempenho | Memória por app, portas, serviços, antes e depois | Parar um serviço afeta quem depende dele |
 | Inicialização | Liga e desliga o que sobe sozinho | Reversível; itens de banco podem ser necessários |
+| Energia | Saúde da bateria, modo de baixo consumo, apps que mais gastam energia | Modo de baixo consumo reduz o desempenho |
+| Docker | Contêineres e memória; parar um, todos ou o Docker Desktop | Parar perde o que só está na memória; volumes ficam |
 | Internet | Teste de velocidade, latência, DNS, tráfego por app e diagnóstico | Trocar o DNS muda quem vê os sites que você acessa; reversível |
 | Gráficos | Processador, memória, swap e disco por até 7 dias | Só leitura |
-| Limpeza | Caches e registros para o Lixo; Docker, Homebrew, pnpm e simuladores | As ferramentas apagam direto |
+| Limpeza | Caches, registros e cache de navegadores para o Lixo; Docker, Homebrew, pnpm e simuladores | As ferramentas apagam direto |
+| Duplicados | Arquivos idênticos de 5 MB ou mais | Só Downloads vai para o Lixo, e sempre sobra uma cópia |
 | Projetos | node_modules e builds para o Lixo | Recriados ao reinstalar |
 | Disco | Maiores pastas e arquivos | Só Downloads pode ir para o Lixo |
 | Aplicativos | Desinstala com as sobras | Sobras podem conter seus dados |
+| Atualizações | macOS, Homebrew e pacotes globais do npm | Atualizar pacotes pode mudar o que seu código usa |
 | Manutenção | DNS, Spotlight, Mail, snapshots, Lixo | Itens marcados "Cuidado" pedem confirmação |
 | Ajustes | Opções ocultas do macOS | Desmarcar devolve o valor anterior |
 | Jogos | Fecha apps e abre o jogo | Salve antes |
+| Alertas e relatório | Avisos de memória, swap e disco; relatório em texto | Com alertas ligados o app fica na barra de menus ao fechar a janela |
 
 ## Regras de segurança
 

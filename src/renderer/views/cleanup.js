@@ -3,7 +3,7 @@ let cleanupResult = null
 views.cleanup = {
   title: 'Limpeza',
   async render(show) {
-    const tools = await call('dev.list')
+    const [tools, browsers] = await Promise.all([call('dev.list'), call('browsers.list')])
     const pick = picker('Mover para o Lixo', async (paths) => {
       const result = await call('cleanup.trash', paths)
       await analyze()
@@ -33,6 +33,26 @@ views.cleanup = {
           ),
         ),
       ),
+      browsers.length > 0 && [
+        h('h3', { textContent: 'Cache dos navegadores' }),
+        h('p', { className: 'muted', style: 'margin-bottom: 10px', textContent: 'Só o cache. Senhas, cookies, histórico e favoritos não são tocados. As páginas carregam do zero na próxima vez.' }),
+        card(
+          browsers.map((browser) =>
+            row(
+              info(browser.name, browser.running ? 'aberto: feche antes de limpar' : ''),
+              h('span', { className: 'num', textContent: bytes(browser.size) }),
+              tag('care'),
+              !browser.running &&
+                button('Limpar', async () => {
+                  if (!confirm(`Mover o cache do ${browser.name} (${bytes(browser.size)}) para o Lixo?`)) return
+                  const { moved, failed } = await call('browsers.clean', browser.id)
+                  toast(moved ? `Cache do ${browser.name} no Lixo.` : `Não movi: ${failed.join(', ')}`)
+                  await render()
+                }),
+            ),
+          ),
+        ),
+      ],
       h('h3', { textContent: 'Ferramentas de desenvolvimento' }),
       h('p', { className: 'muted', textContent: `Simuladores ocupam ${bytes(tools.simulators)}.` }),
       tools.usage && h('pre', { textContent: `Docker\n${tools.usage}` }),

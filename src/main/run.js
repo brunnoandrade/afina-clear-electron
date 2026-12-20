@@ -13,9 +13,10 @@ function which(name) {
 
 // Sempre execFile com argumentos separados: nada passa por um shell.
 function run(file, args = [], options = {}) {
-  const env = { ...process.env, PATH: `${path.dirname(file)}:${process.env.PATH}` }
+  const { env: extra, ...rest } = options
+  const env = { ...process.env, PATH: `${path.dirname(file)}:${process.env.PATH}`, ...extra }
   return new Promise((resolve, reject) => {
-    execFile(file, args, { maxBuffer: 16 * 1024 * 1024, env, ...options }, (error, stdout, stderr) => {
+    execFile(file, args, { maxBuffer: 16 * 1024 * 1024, ...rest, env }, (error, stdout, stderr) => {
       if (error) {
         error.stdout = stdout
         error.message = stderr.trim() || error.message

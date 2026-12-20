@@ -9,6 +9,7 @@ if (fake) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'afina-f
 
 const handlers = fake ? require('../../test/fixtures') : require('./handlers')
 let tray
+let keepAlive = false
 
 function createWindow() {
   const window = new BrowserWindow({
@@ -55,10 +56,17 @@ app.whenReady().then(() => {
   app.on('activate', showWindow)
   if (!fake) {
     require('./system').startSampling()
+    const alerts = require('./alerts')
+    alerts.get().then((settings) => (keepAlive = settings.enabled))
+    alerts.start(showWindow)
     tray = new Tray(nativeImage.createEmpty())
     updateTray().catch(console.error)
     setInterval(() => updateTray().catch(console.error), 5 * 60000)
   }
 })
 
-app.on('window-all-closed', () => app.quit())
+// Com alertas ligados o app continua na barra de menus depois de fechar a janela.
+app.on('window-all-closed', async () => {
+  if (!fake) keepAlive = (await require('./alerts').get()).enabled
+  if (!keepAlive) app.quit()
+})

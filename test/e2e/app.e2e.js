@@ -29,7 +29,7 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
 
   await t.test('todas as abas abrem', async () => {
     const views = await page.$$eval('nav button', (items) => items.map((item) => [item.dataset.view, item.textContent]))
-    assert.equal(views.length, 12)
+    assert.equal(views.length, 17)
     for (const [view, title] of views) await open(view, title)
   })
 
@@ -69,6 +69,53 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
     await page.getByRole('button', { name: 'Google', exact: true }).click()
     await page.waitForTimeout(300)
     assert.deepEqual((await calls('network.setDns'))[0].args, ['google'])
+  })
+
+  await t.test('ajustes: restaurar tudo pede confirmação', async () => {
+    await open('tweaks', 'Ajustes')
+    answer = false
+    await page.getByRole('button', { name: 'Restaurar tudo que o Afina mudou' }).click()
+    assert.equal((await calls('tweaks.restoreAll')).length, 0)
+    answer = true
+    await page.getByRole('button', { name: 'Restaurar tudo que o Afina mudou' }).click()
+    await page.waitForTimeout(300)
+    assert.equal((await calls('tweaks.restoreAll')).length, 1)
+  })
+
+  await t.test('duplicados: só Downloads tem caixa de seleção', async () => {
+    await open('duplicates', 'Duplicados')
+    await page.getByRole('button', { name: 'Analisar' }).click()
+    await page.getByText('1 grupos').waitFor()
+    await page.getByText('2 cópias').click()
+    assert.equal(await page.locator('details input[type=checkbox]').count(), 1)
+    await page.locator('details input[type=checkbox]').check()
+    await page.getByRole('button', { name: 'Mover cópias para o Lixo' }).click()
+    await page.waitForTimeout(300)
+    assert.deepEqual((await calls('duplicates.clean'))[0].args, [['/fake/Downloads/a.zip']])
+  })
+
+  await t.test('alertas, docker, atualizações e navegador em uso', async () => {
+    await open('report', 'Alertas e relatório')
+    await page.getByLabel('Ligar alertas').check()
+    await page.waitForTimeout(300)
+    assert.deepEqual((await calls('alerts.set'))[0].args, [{ enabled: true }])
+
+    await open('docker', 'Docker')
+    answer = false
+    await page.getByRole('button', { name: 'Parar todos' }).click()
+    assert.equal((await calls('docker.stopAll')).length, 0)
+    answer = true
+
+    await open('updates', 'Atualizações')
+    await page.getByRole('button', { name: 'Verificar' }).click()
+    await page.getByText('macOS Exemplo').waitFor()
+    await page.getByRole('button', { name: 'Atualizar' }).click()
+    await page.waitForTimeout(300)
+    assert.deepEqual((await calls('updates.brew'))[0].args, ['git'])
+
+    await open('cleanup', 'Limpeza')
+    await page.getByText('aberto: feche antes de limpar').waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Limpar', exact: true }).count(), 1)
   })
 
   await t.test('limpeza: nada vem marcado', async () => {

@@ -5,6 +5,7 @@ const { run } = require('./run')
 const store = require('./store')
 const history = require('./history')
 const startup = require('./startup')
+const power = require('./power')
 const { parsePs, parseVmStat, parseSwap } = require('../core/parsers')
 const { canKill, sameProcess } = require('../core/guard')
 const { score } = require('../core/score')
@@ -68,7 +69,7 @@ async function kill(pid) {
 }
 
 async function overview() {
-  const [mem, swp, dsk, therm, procs, items] = await Promise.all([memory(), swap(), disk(), thermal(), readProcesses(), startup.list()])
+  const [mem, swp, dsk, therm, procs, items, battery] = await Promise.all([memory(), swap(), disk(), thermal(), readProcesses(), startup.list(), power.battery()])
   const top = procs.slice(0, 8).map((item) => ({ ...item, killable: canKill(item, context()) }))
   remember(top)
   const data = {
@@ -81,6 +82,7 @@ async function overview() {
     thermal: therm,
     uptime: os.uptime(),
     startup: items.filter((item) => item.enabled).length,
+    battery,
     processes: top,
   }
   return { ...data, score: score(data) }
@@ -106,4 +108,4 @@ function startSampling() {
   setInterval(() => sample().catch(console.error), 30000)
 }
 
-module.exports = { overview, kill, metrics, startSampling, readProcesses, remember, context }
+module.exports = { overview, kill, metrics, startSampling, readProcesses, remember, context, memory, swap, disk }

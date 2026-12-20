@@ -43,6 +43,20 @@ const data = {
   'network.dns': [{ name: 'Cloudflare', server: '1.1.1.1', current: false, median: 10, failed: 0 }, { name: 'Atual (9.9.9.9)', server: '9.9.9.9', current: true, median: 40, failed: 0 }],
   'network.usage': [{ name: 'firefox', pid: 40, down: 5 * 1024 * 1024, up: 1000, killable: true }],
   'network.diagnose': [{ level: 'care', title: 'Wi-Fi na faixa de 2,4 GHz', advice: 'Use 5 GHz.' }],
+  'power.info': { battery: { cycles: 1110, capacity: 78, condition: 'Verificar', charge: 80, charging: false }, advice: ['A bateria guarda 78% da capacidade original.'], lowPower: false, plugged: true },
+  'power.energy': [{ pid: 50, name: 'ExemploApp', power: 55, killable: true }],
+  'alerts.get': { enabled: false, memory: 90, swap: 4, diskFree: 10 },
+  'alerts.set': { enabled: true, memory: 90, swap: 4, diskFree: 10 },
+  'docker.status': { installed: true, running: true, containers: [{ id: 'abc123abc123', name: 'banco', image: 'postgres:17', status: 'Up 1 hour', ports: '5432', cpu: 0.5, memory: 200 * 1024 ** 2 }] },
+  'docker.stopAll': 1,
+  'browsers.list': [{ id: 'chrome', name: 'Google Chrome', size: 3 * GB, path: '/fake/chrome', running: false }, { id: 'firefox', name: 'Firefox', size: GB, path: '/fake/ff', running: true }],
+  'browsers.clean': { moved: 1, failed: [] },
+  'duplicates.scan': { groups: [{ size: 10 * 1024 ** 2, files: [{ path: '/fake/Downloads/a.zip', name: '~/Downloads/a.zip', mtime: now, removable: true }, { path: '/fake/Docs/a.zip', name: '~/Documents/a.zip', mtime: now - 1000, removable: false }] }], wasted: 10 * 1024 ** 2, truncated: false },
+  'duplicates.clean': { moved: 1, failed: [] },
+  'updates.check': { macos: [{ label: 'x', title: 'macOS Exemplo', version: '99', size: GB, restart: true }], brew: [{ name: 'git', kind: 'formula', installed: '2.1', current: '2.2' }], npm: [], hasBrew: true },
+  'report.save': '/fake/relatorio.md',
+  'startup.btm': [{ name: 'Spotify', developer: 'Spotify AB', type: 'app', identifier: 'com.spotify', active: true, blocked: false }],
+  'tweaks.restoreAll': 1,
   'startup.list': [{ id: 'user:exemplo', label: 'com.exemplo.agente', where: 'Seu usuário', program: '/x', memory: 0, enabled: true, note: '' }],
   'cleanup.scan': [{ id: 'caches', label: 'Caches de apps', level: 'care', effect: 'Recria depois.', items: [{ path: '/fake/cache', name: 'com.exemplo', size: GB }] }],
   'cleanup.trash': { moved: 1, failed: [] },
@@ -55,7 +69,7 @@ const data = {
   'projects.clean': { moved: 1, failed: [], busy: [] },
   'maintenance.list': [{ id: 'trash', label: 'Esvaziar o Lixo', description: 'Apaga de vez.', warning: true }],
   'maintenance.run': 'ok',
-  'tweaks.list': [{ id: 'hidden', group: 'Finder', label: 'Mostrar arquivos ocultos', enabled: false }],
+  'tweaks.list': [{ id: 'hidden', group: 'Finder', label: 'Mostrar arquivos ocultos', enabled: true, changed: true }],
   'games.list': [],
   'games.apps': [],
 }
@@ -63,7 +77,7 @@ const data = {
 const channels = [
   ...Object.keys(data),
   'system.kill', 'performance.quit', 'performance.setService', 'startup.set', 'startup.loginItems', 'storage.reveal', 'storage.trash',
-  'dev.run', 'network.setDns', 'network.restartWifi', 'apps.uninstall', 'projects.addFolder', 'projects.removeFolder', 'projects.stop', 'tweaks.set',
+  'dev.run', 'network.setDns', 'network.restartWifi', 'power.setLowPower', 'alerts.test', 'docker.stop', 'docker.quit', 'docker.open', 'duplicates.reveal', 'updates.brew', 'updates.npm', 'updates.macos', 'apps.uninstall', 'projects.addFolder', 'projects.removeFolder', 'projects.stop', 'tweaks.set',
   'games.add', 'games.update', 'games.remove', 'games.play', 'games.restore',
 ]
 

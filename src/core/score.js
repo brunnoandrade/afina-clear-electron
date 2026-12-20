@@ -1,7 +1,7 @@
 // Nota de 0 a 100 com regras visíveis: cada desconto vira uma recomendação.
 const GB = 1024 ** 3
 
-function score({ memory, swap, disk, thermal, startup, uptime }) {
+function score({ memory, swap, disk, thermal, startup, uptime, battery }) {
   const issues = []
   const add = (points, title, advice, view) => points > 0 && issues.push({ points, title, advice, view })
 
@@ -13,6 +13,9 @@ function score({ memory, swap, disk, thermal, startup, uptime }) {
   add(thermal.throttled ? 15 : 0, 'Processador limitado por calor', 'Veja o que está consumindo processador.', 'overview')
   add(startup > 10 ? 15 : startup > 5 ? 8 : 0, `${startup} itens sobem sozinhos`, 'Desative o que você não usa todo dia.', 'startup')
   add(uptime > 14 * 86400 ? 10 : uptime > 7 * 86400 ? 5 : 0, `Ligado há ${Math.floor(uptime / 86400)} dias`, 'Reiniciar libera memória e swap.', 'overview')
+
+  const capacity = battery?.capacity ?? 100
+  add(capacity < 70 ? 10 : capacity < 80 ? 5 : 0, `Bateria com ${capacity}% da capacidade`, 'Veja a aba Energia. A troca pode devolver autonomia e estabilidade.', 'power')
 
   issues.sort((a, b) => b.points - a.points)
   return { value: Math.max(0, 100 - issues.reduce((sum, item) => sum + item.points, 0)), issues }

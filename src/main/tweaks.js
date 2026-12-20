@@ -30,8 +30,16 @@ async function isOn(tweak) {
   return Number(value) === tweak.on
 }
 
-function list() {
-  return Promise.all(TWEAKS.map(async (tweak) => ({ ...tweak, enabled: await isOn(tweak) })))
+async function list() {
+  const backup = await store.read('tweaks-backup.json', {})
+  return Promise.all(TWEAKS.map(async (tweak) => ({ ...tweak, enabled: await isOn(tweak), changed: tweak.id in backup })))
+}
+
+// Devolve só o que o Afina mudou, para o valor que cada um tinha antes.
+async function restoreAll() {
+  const ids = Object.keys(await store.read('tweaks-backup.json', {}))
+  for (const id of ids) await set(id, false)
+  return ids.length
 }
 
 async function set(id, enabled) {
@@ -63,4 +71,4 @@ function isSame(tweak, value) {
   return tweak.type === 'string' ? value === tweak.on : Number(value) === tweak.on
 }
 
-module.exports = { list, set }
+module.exports = { list, set, restoreAll }

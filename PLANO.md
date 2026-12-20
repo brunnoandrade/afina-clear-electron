@@ -93,13 +93,11 @@ Pronto quando: dá para descobrir o que pesa no Mac e desligar em poucos cliques
 - [x] Ícone, `.app` instalável e ícone na barra de menus.
 - [x] README com o que cada função faz e o risco dela.
 
-## Pendências desta execução
+## Pendências
 
 - A trava única não cobre o índice do Mail nem o "Encerrar" dos Projetos, que têm checagens próprias.
-- Itens de login não são listados; há um botão que abre os Ajustes do macOS.
-- Docker não tem parar e iniciar; só o Homebrew.
-- Falta o "restaurar tudo" nos Ajustes (desmarcar um a um já devolve o valor anterior).
-- As fases 0 a 6 ficaram em um único commit, e não um por fase.
+- Os itens de login do macOS são só leitura: quem liga e desliga é o macOS.
+- Fases 0 a 6 e as extras (Internet, Energia, Docker, Duplicados, Atualizações, Alertas, Relatório) ficaram em poucos commits, e não um por fase.
 
 ## Fora do plano por enquanto
 Venda, licenças, site e assinatura na Apple. A aba Jogos fica como está.

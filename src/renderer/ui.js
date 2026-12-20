@@ -2,6 +2,7 @@
 const main = document.getElementById('main')
 const toastBox = document.getElementById('toast')
 const views = {}
+const ORDER = ['overview', 'performance', 'power', 'docker', 'internet', 'startup', 'charts', 'cleanup', 'duplicates', 'projects', 'storage', 'apps', 'updates', 'maintenance', 'tweaks', 'games', 'report']
 const call = (channel, ...args) => window.afina.invoke(channel, ...args)
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -61,7 +62,7 @@ const info = (title, detail, tip) =>
 const empty = (text) => h('p', { className: 'muted', textContent: text })
 
 function header(title, subtitle, ...actions) {
-  const index = String(Object.keys(views).indexOf(current) + 1).padStart(2, '0')
+  const index = String(ORDER.indexOf(current) + 1).padStart(2, '0')
   return h(
     'div',
     { className: 'head' },

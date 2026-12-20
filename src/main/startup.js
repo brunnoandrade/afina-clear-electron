@@ -4,6 +4,7 @@ const fs = require('node:fs/promises')
 const { shell } = require('electron')
 const { run, runPartial, runAsAdmin } = require('./run')
 const history = require('./history')
+const { parseBtm } = require('../core/extras')
 const { parsePs } = require('../core/parsers')
 
 const SCOPES = [
@@ -93,6 +94,15 @@ async function set(id, enabled) {
   await history.track(`${enabled ? 'Ativou' : 'Desativou'} na inicialização: ${item.label}`, action, { measure: true })
 }
 
+// Itens de login do macOS: só leitura. Quem liga ou desliga é o macOS (ou o app dono).
+async function loginItems() {
+  const items = parseBtm(await runPartial('/usr/bin/sfltool', ['dumpbtm']))
+  const seen = new Set()
+  return items
+    .filter((item) => !seen.has(`${item.name}|${item.type}`) && seen.add(`${item.name}|${item.type}`))
+    .sort((a, b) => Number(b.active) - Number(a.active) || (a.name ?? a.developer).localeCompare(b.name ?? b.developer))
+}
+
 const openLoginItems = () => shell.openExternal('x-apple.systempreferences:com.apple.LoginItems-Settings.extension')
 
-module.exports = { list, set, openLoginItems }
+module.exports = { list, set, openLoginItems, loginItems }

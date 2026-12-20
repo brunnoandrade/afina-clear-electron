@@ -39,7 +39,16 @@ views.tweaks = {
     const tweaks = await call('tweaks.list')
     const groups = Map.groupBy(tweaks, (item) => item.group)
     show(
-      header('Ajustes', 'Opções ocultas do macOS. Desmarcar devolve o valor que você tinha antes. Finder e Dock reiniciam ao aplicar.'),
+      header(
+        'Ajustes',
+        'Opções ocultas do macOS. Desmarcar devolve o valor que você tinha antes. Finder e Dock reiniciam ao aplicar.',
+        tweaks.some((item) => item.changed) &&
+          button('Restaurar tudo que o Afina mudou', async () => {
+            if (!confirm('Devolver todos os ajustes que o Afina mudou ao valor que você tinha antes?\n\nFinder e Dock vão reiniciar.')) return
+            toast(`${await call('tweaks.restoreAll')} ajustes restaurados.`)
+            await render()
+          }),
+      ),
       [...groups].map(([group, items]) => [
         h('h3', { textContent: group }),
         card(
