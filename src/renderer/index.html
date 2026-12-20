@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Afina</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <nav>
+      <h1>Afina</h1>
+      <button data-view="overview">Visão geral</button>
+      <button data-view="cleanup">Limpeza</button>
+      <button data-view="maintenance">Manutenção</button>
+      <button data-view="tweaks">Ajustes</button>
+      <button data-view="projects">Projetos</button>
+      <button data-view="games">Jogos</button>
+    </nav>
+    <main id="main"></main>
+    <div id="toast" role="status" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>
