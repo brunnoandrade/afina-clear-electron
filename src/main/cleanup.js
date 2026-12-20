@@ -1,60 +1,38 @@
 const os = require('node:os')
 const path = require('node:path')
 const fs = require('node:fs/promises')
-const { shell } = require('electron')
-const { run } = require('./run')
+const { createTrash } = require('./trash')
+const { sizeOf, pool } = require('./size')
 
 const home = os.homedir()
 
 const CATEGORIES = [
-  { id: 'caches', label: 'Caches de apps', root: path.join(home, 'Library/Caches') },
-  { id: 'logs', label: 'Registros (logs)', root: path.join(home, 'Library/Logs') },
-  { id: 'xcode', label: 'Xcode DerivedData', root: path.join(home, 'Library/Developer/Xcode/DerivedData') },
-  { id: 'npm', label: 'Cache do npm', root: path.join(home, '.npm/_cacache') },
+  { id: 'caches', label: 'Caches de apps', level: 'care', effect: 'O app baixa ou gera de novo e pode abrir mais devagar na primeira vez.', root: 'Library/Caches' },
+  { id: 'logs', label: 'Registros (logs)', level: 'safe', effect: 'Histórico de diagnóstico dos apps.', root: 'Library/Logs' },
+  { id: 'xcode', label: 'Xcode DerivedData', level: 'safe', effect: 'O Xcode recompila no próximo build.', root: 'Library/Developer/Xcode/DerivedData' },
+  { id: 'devices', label: 'Suporte a iPhones antigos', level: 'safe', effect: 'O Xcode baixa de novo quando o aparelho for conectado.', root: 'Library/Developer/Xcode/iOS DeviceSupport' },
+  { id: 'npm', label: 'Cache do npm', level: 'safe', effect: 'Os pacotes são baixados de novo quando precisar.', root: '.npm/_cacache' },
 ]
 
-// Só o que apareceu na última análise pode ir para o Lixo.
-let scanned = new Set()
+const trash = createTrash('Limpeza')
 
-async function sizeOf(target) {
-  // du sai com erro quando o macOS protege alguma subpasta, mas ainda imprime o total.
-  const output = await run('/usr/bin/du', ['-sk', target]).catch((error) => error.stdout ?? '')
-  return Number(output.split('\t')[0] || 0) * 1024
-}
-
-async function scanCategory(category) {
-  const entries = await fs.readdir(category.root, { withFileTypes: true }).catch(() => [])
-  const items = []
-  for (const entry of entries) {
-    if (entry.name === '.DS_Store' || entry.isSymbolicLink()) continue
-    const target = path.join(category.root, entry.name)
-    const size = await sizeOf(target)
-    if (size >= 1024 * 1024) items.push({ path: target, name: entry.name, size })
-  }
-  items.sort((a, b) => b.size - a.size)
-  return { id: category.id, label: category.label, items }
+async function scanCategory({ root, ...category }) {
+  const dir = path.join(home, root)
+  const entries = (await fs.readdir(dir, { withFileTypes: true }).catch(() => [])).filter(
+    (entry) => entry.name !== '.DS_Store' && !entry.isSymbolicLink(),
+  )
+  const items = await pool(entries, async (entry) => {
+    const target = path.join(dir, entry.name)
+    return { path: target, name: entry.name, size: await sizeOf(target) }
+  })
+  return { ...category, items: items.filter((item) => item.size >= 1024 * 1024).sort((a, b) => b.size - a.size) }
 }
 
 async function scan() {
-  const results = await Promise.all(CATEGORIES.map(scanCategory))
-  scanned = new Set(results.flatMap((category) => category.items.map((item) => item.path)))
+  const results = []
+  for (const category of CATEGORIES) results.push(await scanCategory(category))
+  trash.allow(results.flatMap((category) => category.items.map((item) => item.path)))
   return results.filter((category) => category.items.length > 0)
 }
 
-async function trash(paths) {
-  const failed = []
-  let moved = 0
-  for (const target of paths) {
-    if (!scanned.has(target)) continue
-    try {
-      await shell.trashItem(target)
-      scanned.delete(target)
-      moved += 1
-    } catch {
-      failed.push(path.basename(target))
-    }
-  }
-  return { moved, failed }
-}
-
-module.exports = { scan, trash }
+module.exports = { scan, trash: trash.many }

@@ -1,38 +1,34 @@
 const os = require('node:os')
 const path = require('node:path')
 const fs = require('node:fs/promises')
-const { app, dialog, shell, BrowserWindow } = require('electron')
-const { run } = require('./run')
+const { dialog, BrowserWindow } = require('electron')
+const { run, runPartial } = require('./run')
+const store = require('./store')
+const history = require('./history')
+const { createTrash } = require('./trash')
+const { sizeOf, pool } = require('./size')
+const { inside } = require('../core/guard')
+const { parseLsof } = require('../core/parsers')
 
 const home = os.homedir()
-const file = () => path.join(app.getPath('userData'), 'projects.json')
-const SKIP = new Set(['node_modules', 'Library', 'dist', 'build', 'out', 'coverage', 'vendor', 'target'])
+const SKIP = new Set(['node_modules', 'Library', 'dist', 'build', 'out', 'coverage', 'vendor', 'target', 'venv'])
 // Pacotes do macOS parecem pastas, mas não guardam projetos.
 const BUNDLE = /\.(app|photoslibrary|musiclibrary|tvlibrary|imovielibrary|fcpbundle)$/i
 const LOCKFILES = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb', 'npm-shrinkwrap.json']
 
 // Resultado da última análise: só o que está aqui pode ser limpo ou encerrado.
 let found = new Map()
+const trash = createTrash('Projetos')
 
 const exists = (target) => fs.access(target).then(() => true, () => false)
 const list = (dir) => fs.readdir(dir, { withFileTypes: true }).catch(() => [])
-const inside = (child, parent) => child === parent || child.startsWith(parent + path.sep)
 
 // Pastas extras, para o que fica fora da pasta do usuário (HD externo, por exemplo).
 async function folders() {
-  try {
-    const saved = JSON.parse(await fs.readFile(file(), 'utf8'))
-    return saved.filter((folder) => !inside(folder, home))
-  } catch (error) {
-    if (error.code === 'ENOENT') return []
-    throw error
-  }
+  return (await store.read('projects.json', [])).filter((folder) => !inside(folder, home))
 }
 
-async function saveFolders(value) {
-  await fs.writeFile(file(), JSON.stringify(value, null, 2))
-  return value
-}
+const saveFolders = (value) => store.write('projects.json', value)
 
 async function addFolder(event) {
   const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), {
@@ -50,10 +46,11 @@ async function removeFolder(folder) {
   return saveFolders((await folders()).filter((item) => item !== folder))
 }
 
-// Não entra em node_modules: os pacotes de dentro fazem parte do projeto de fora.
+// Não entra nas dependências: o que está dentro faz parte do projeto de fora.
 async function find(dir, depth, results) {
   const entries = await list(dir)
-  if (entries.some((entry) => entry.name === 'node_modules' && entry.isDirectory())) results.add(dir)
+  const names = new Set(entries.map((entry) => entry.name))
+  if (names.has('node_modules') || names.has('.venv') || (names.has('Cargo.toml') && names.has('target'))) results.add(dir)
   if (depth === 0) return
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith('.') || SKIP.has(entry.name) || BUNDLE.test(entry.name)) continue
@@ -78,30 +75,48 @@ async function lastActivity(dir, depth = 3) {
   return Math.max(latest, git)
 }
 
-// Processos de desenvolvimento (node, bun, deno) e a pasta onde cada um está rodando.
+// Processos de desenvolvimento e a pasta onde cada um está rodando.
 async function devProcesses() {
-  const output = await run('/usr/sbin/lsof', ['-a', '-d', 'cwd', '-c', 'node', '-c', 'bun', '-c', 'deno', '-Fpcn']).catch(
-    (error) => error.stdout ?? '',
-  )
-  const processes = []
-  for (const line of output.split('\n')) {
-    if (line[0] === 'p') processes.push({ pid: Number(line.slice(1)) })
-    else if (line[0] === 'c') processes.at(-1).name = line.slice(1)
-    else if (line[0] === 'n') processes.at(-1).cwd = line.slice(1)
+  const output = await runPartial('/usr/sbin/lsof', ['-a', '-d', 'cwd', '-c', 'node', '-c', 'bun', '-c', 'deno', '-c', 'python', '-c', 'cargo', '-Fpcn'])
+  return parseLsof(output)
+    .map((item) => ({ pid: item.pid, name: item.name, cwd: item.files[0] }))
+    .filter((item) => item.cwd && item.pid !== process.pid)
+}
+
+// dist e build às vezes são código versionado: só entram se o git os ignora.
+const ignored = (dir, name) => run('/usr/bin/git', ['-C', dir, 'check-ignore', '-q', name]).then(() => true, () => false)
+
+async function artifacts(dir) {
+  const rules = [
+    ['node_modules', () => true],
+    ['.next', () => exists(path.join(dir, 'package.json'))],
+    ['.turbo', () => exists(path.join(dir, 'package.json'))],
+    ['dist', () => ignored(dir, 'dist')],
+    ['build', () => ignored(dir, 'build')],
+    ['target', () => exists(path.join(dir, 'Cargo.toml'))],
+    ['.venv', () => exists(path.join(dir, '.venv/pyvenv.cfg'))],
+  ]
+  const results = []
+  for (const [name, allowed] of rules) {
+    const target = path.join(dir, name)
+    const isDir = await fs.lstat(target).then((stats) => stats.isDirectory(), () => false)
+    if (isDir && (await allowed())) results.push({ name, path: target, size: await sizeOf(target) })
   }
-  return processes.filter((item) => item.cwd && item.pid !== process.pid)
+  return results
 }
 
 async function inspect(dir, processes) {
-  const output = await run('/usr/bin/du', ['-sk', path.join(dir, 'node_modules')]).catch((error) => error.stdout ?? '')
   const locks = await Promise.all(LOCKFILES.map((name) => exists(path.join(dir, name))))
+  const hasGit = await exists(path.join(dir, '.git'))
   return {
     path: dir,
     name: path.basename(dir),
     location: path.dirname(dir).replace(home, '~'),
-    size: Number(output.split('\t')[0] || 0) * 1024,
+    artifacts: await artifacts(dir),
     modified: await lastActivity(dir),
     locked: locks.some(Boolean),
+    dirty: hasGit && (await runPartial('/usr/bin/git', ['-C', dir, 'status', '--porcelain'])).trim() !== '',
+    noRemote: hasGit && (await runPartial('/usr/bin/git', ['-C', dir, 'remote'])).trim() === '',
     processes: processes.filter((item) => inside(item.cwd, dir)).map(({ pid, name }) => ({ pid, name })),
   }
 }
@@ -112,39 +127,24 @@ async function scan() {
   // Um node_modules solto na raiz do usuário não é um projeto.
   dirs.delete(home)
   const processes = await devProcesses()
-  const queue = [...dirs]
-  const projects = []
-  // Poucos du ao mesmo tempo para não sufocar o disco.
-  await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      while (queue.length) projects.push(await inspect(queue.pop(), processes))
-    }),
-  )
-  // Em monorepo, um processo na subpasta também conta para a raiz, o que é o esperado.
+  const projects = (await pool([...dirs], (dir) => inspect(dir, processes))).filter((project) => project.artifacts.length)
+  for (const project of projects) project.size = project.artifacts.reduce((sum, item) => sum + item.size, 0)
   found = new Map(projects.map((project) => [project.path, project]))
+  trash.allow(projects.flatMap((project) => project.artifacts.map((item) => item.path)))
   return projects.sort((a, b) => b.size - a.size)
 }
 
-async function clean(paths) {
+async function clean(dirs, names) {
   const processes = await devProcesses()
-  const failed = []
   const busy = []
-  let moved = 0
-  for (const dir of paths) {
-    if (!found.has(dir)) continue
-    if (processes.some((item) => inside(item.cwd, dir))) {
-      busy.push(path.basename(dir))
-      continue
-    }
-    try {
-      await shell.trashItem(path.join(dir, 'node_modules'))
-      found.delete(dir)
-      moved += 1
-    } catch {
-      failed.push(path.basename(dir))
-    }
+  const targets = []
+  for (const dir of dirs) {
+    const project = found.get(dir)
+    if (!project) continue
+    if (processes.some((item) => inside(item.cwd, dir))) busy.push(project.name)
+    else targets.push(...project.artifacts.filter((item) => names.includes(item.name)).map((item) => item.path))
   }
-  return { moved, failed, busy }
+  return { ...(await trash.many(targets)), busy }
 }
 
 async function stop(dir) {
@@ -152,6 +152,7 @@ async function stop(dir) {
   // Consulta de novo para nunca encerrar um PID que já foi reaproveitado.
   const targets = (await devProcesses()).filter((item) => inside(item.cwd, dir))
   for (const { pid } of targets) process.kill(pid, 'SIGTERM')
+  if (targets.length) await history.add({ label: `Encerrou ${targets.length} processos de ${path.basename(dir)}` })
   return targets.length
 }
 

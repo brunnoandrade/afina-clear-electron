@@ -1,0 +1,36 @@
+# Afina
+
+Central de análise e desempenho do Mac.
+
+## Comandos
+
+| Comando | O que faz |
+|---|---|
+| `npm start` | Abre o app |
+| `npm test` | Testa a leitura dos comandos e a trava de segurança |
+| `npm run test:e2e` | Clica nas telas com dados falsos, sem tocar no sistema |
+| `npm run build` | Gera `dist/Afina-darwin-arm64/Afina.app` |
+
+## Abas e risco
+
+| Aba | O que faz | Risco |
+|---|---|---|
+| Visão geral | Nota de saúde e processos pesados | Encerrar perde o que não foi salvo |
+| Desempenho | Memória por app, portas, serviços, antes e depois | Parar um serviço afeta quem depende dele |
+| Inicialização | Liga e desliga o que sobe sozinho | Reversível; itens de banco podem ser necessários |
+| Gráficos | Processador, memória, swap e disco por até 7 dias | Só leitura |
+| Limpeza | Caches e registros para o Lixo; Docker, Homebrew, pnpm e simuladores | As ferramentas apagam direto |
+| Projetos | node_modules e builds para o Lixo | Recriados ao reinstalar |
+| Disco | Maiores pastas e arquivos | Só Downloads pode ir para o Lixo |
+| Aplicativos | Desinstala com as sobras | Sobras podem conter seus dados |
+| Manutenção | DNS, Spotlight, Mail, snapshots, Lixo | Itens marcados "Cuidado" pedem confirmação |
+| Ajustes | Opções ocultas do macOS | Desmarcar devolve o valor anterior |
+| Jogos | Fecha apps e abre o jogo | Salve antes |
+
+## Regras de segurança
+
+Nada usa `rm`. Arquivos só vão para o Lixo se apareceram na última análise. Atalhos, chaves, cookies, Mensagens e Fotos são recusados. Processos do sistema não podem ser encerrados.
+
+## Permissões
+
+O macOS pode pedir acesso a pastas, controle de outros apps (Automação) e, para o índice do Mail, Acesso Total ao Disco.

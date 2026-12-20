@@ -1,4 +1,34 @@
+const os = require('node:os')
+const path = require('node:path')
+const fs = require('node:fs/promises')
+const { shell } = require('electron')
 const { run, runAsAdmin } = require('./run')
+const history = require('./history')
+
+async function mailIndex() {
+  const mail = path.join(os.homedir(), 'Library/Mail')
+  const versions = await fs.readdir(mail).catch((error) => {
+    throw new Error(error.code === 'EPERM' ? 'Dê Acesso Total ao Disco ao app nos Ajustes do Sistema' : 'O Mail não está configurado')
+  })
+  if ((await run('/bin/ps', ['-Ao', 'comm='])).includes('/Mail.app/')) throw new Error('Feche o Mail antes')
+  let count = 0
+  for (const version of versions.filter((name) => /^V\d+$/.test(name))) {
+    const data = path.join(mail, version, 'MailData')
+    for (const name of await fs.readdir(data).catch(() => [])) {
+      // Só o índice, que o Mail recria. As mensagens ficam onde estão.
+      if (name.startsWith('Envelope Index')) {
+        await shell.trashItem(path.join(data, name))
+        count += 1
+      }
+    }
+  }
+  return `${count} arquivos de índice no Lixo. Abra o Mail para recriar.`
+}
+
+async function snapshots() {
+  const output = await run('/usr/bin/tmutil', ['listlocalsnapshots', '/'])
+  return [...output.matchAll(/\d{4}-\d{2}-\d{2}-\d{6}/g)].map((match) => match[0])
+}
 
 const LSREGISTER =
   '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister'
@@ -44,6 +74,40 @@ const TASKS = [
     action: () => runAsAdmin('/usr/sbin/purge'),
   },
   {
+    id: 'smart',
+    label: 'Saúde do SSD (S.M.A.R.T.)',
+    description: 'Só consulta o estado informado pelo disco.',
+    action: async () => (await run('/usr/sbin/diskutil', ['info', 'disk0'])).match(/SMART Status:.*/)?.[0] ?? 'Sem informação',
+  },
+  {
+    id: 'snapshots',
+    label: 'Apagar snapshots locais',
+    description: 'Libera espaço preso pelo Time Machine. Você perde os pontos de restauração locais.',
+    warning: true,
+    admin: true,
+    action: async () => {
+      const dates = await snapshots()
+      if (!dates.length) return 'Não há snapshots locais.'
+      // As datas passaram pela expressão regular, então são seguras no comando.
+      await runAsAdmin(dates.map((date) => `/usr/bin/tmutil deletelocalsnapshots ${date}`).join('; '))
+      return `${dates.length} snapshots apagados.`
+    },
+  },
+  {
+    id: 'mail',
+    label: 'Reconstruir o índice do Mail',
+    description: 'Para Mail lento ou com busca errada. As mensagens não são tocadas.',
+    warning: true,
+    action: mailIndex,
+  },
+  {
+    id: 'trash',
+    label: 'Esvaziar o Lixo',
+    description: 'Apaga de vez tudo que está no Lixo. Não dá para desfazer.',
+    warning: true,
+    action: () => run('/usr/bin/osascript', ['-e', 'tell application "Finder" to empty trash']),
+  },
+  {
     id: 'verify',
     label: 'Verificar o disco',
     description: 'Só verifica, não altera nada. O Mac pode travar por alguns instantes.',
@@ -58,7 +122,7 @@ function list() {
 async function execute(id) {
   const task = TASKS.find((item) => item.id === id)
   if (!task) throw new Error('Tarefa desconhecida')
-  const output = await task.action()
+  const output = await history.track(task.label, task.action, { measure: id === 'purge' })
   return output.trim().split('\n').slice(-12).join('\n')
 }
 

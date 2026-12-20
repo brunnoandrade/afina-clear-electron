@@ -7,17 +7,18 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <nav>
-      <h1>Afina</h1>
-      <button data-view="overview">Visão geral</button>
-      <button data-view="cleanup">Limpeza</button>
-      <button data-view="maintenance">Manutenção</button>
-      <button data-view="tweaks">Ajustes</button>
-      <button data-view="projects">Projetos</button>
-      <button data-view="games">Jogos</button>
-    </nav>
+    <nav></nav>
     <main id="main"></main>
     <div id="toast" role="status" hidden></div>
-    <script src="app.js"></script>
+    <script src="ui.js"></script>
+    <script src="views/overview.js"></script>
+    <script src="views/performance.js"></script>
+    <script src="views/charts.js"></script>
+    <script src="views/cleanup.js"></script>
+    <script src="views/projects.js"></script>
+    <script src="views/storage.js"></script>
+    <script src="views/system.js"></script>
+    <script src="views/games.js"></script>
+    <script src="start.js"></script>
   </body>
 </html>

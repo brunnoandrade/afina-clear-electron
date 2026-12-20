@@ -1,0 +1,55 @@
+const system = require('./system')
+const performance = require('./performance')
+const startup = require('./startup')
+const cleanup = require('./cleanup')
+const storage = require('./storage')
+const dev = require('./dev')
+const apps = require('./apps')
+const projects = require('./projects')
+const maintenance = require('./maintenance')
+const tweaks = require('./tweaks')
+const games = require('./games')
+const history = require('./history')
+
+// canal: [função, recebe o evento]
+module.exports = {
+  'system.overview': [system.overview],
+  'system.metrics': [system.metrics],
+  'system.kill': [system.kill],
+  'system.history': [history.list],
+  'performance.memory': [performance.memoryByApp],
+  'performance.quit': [performance.quitApp],
+  'performance.ports': [performance.ports],
+  'performance.services': [performance.services],
+  'performance.setService': [performance.setService],
+  'startup.list': [startup.list],
+  'startup.set': [startup.set],
+  'startup.loginItems': [startup.openLoginItems],
+  'cleanup.scan': [cleanup.scan],
+  'cleanup.trash': [cleanup.trash],
+  'storage.scan': [storage.scan],
+  'storage.reveal': [storage.reveal],
+  'storage.trash': [storage.trash],
+  'dev.list': [dev.list],
+  'dev.run': [dev.execute],
+  'apps.list': [apps.list],
+  'apps.inspect': [apps.inspect],
+  'apps.uninstall': [apps.uninstall],
+  'projects.folders': [projects.folders],
+  'projects.addFolder': [projects.addFolder, true],
+  'projects.removeFolder': [projects.removeFolder],
+  'projects.scan': [projects.scan],
+  'projects.clean': [projects.clean],
+  'projects.stop': [projects.stop],
+  'maintenance.list': [maintenance.list],
+  'maintenance.run': [maintenance.execute],
+  'tweaks.list': [tweaks.list],
+  'tweaks.set': [tweaks.set],
+  'games.list': [games.load],
+  'games.apps': [games.runningApps],
+  'games.add': [games.add, true],
+  'games.update': [games.update],
+  'games.remove': [games.remove],
+  'games.play': [games.play],
+  'games.restore': [games.restore],
+}

@@ -1,12 +1,15 @@
 const os = require('node:os')
-const path = require('node:path')
 const fs = require('node:fs/promises')
 const { app } = require('electron')
 const { run } = require('./run')
+const store = require('./store')
+const history = require('./history')
+const startup = require('./startup')
+const { parsePs, parseVmStat, parseSwap } = require('../core/parsers')
+const { canKill, sameProcess } = require('../core/guard')
+const { score } = require('../core/score')
 
-let previousCpu = readCpu()
-
-function readCpu() {
+function cpuTimes() {
   return os.cpus().reduce(
     (total, { times }) => ({
       idle: total.idle + times.idle,
@@ -16,27 +19,23 @@ function readCpu() {
   )
 }
 
-function cpuUsage() {
-  const current = readCpu()
-  const all = current.all - previousCpu.all
-  const idle = current.idle - previousCpu.idle
-  previousCpu = current
-  return all > 0 ? Math.round((1 - idle / all) * 100) : 0
+// Cada consumidor guarda a própria leitura anterior.
+function cpuMeter() {
+  let previous = cpuTimes()
+  return () => {
+    const current = cpuTimes()
+    const all = current.all - previous.all
+    const idle = current.idle - previous.idle
+    previous = current
+    return all > 0 ? Math.round((1 - idle / all) * 100) : 0
+  }
 }
 
-// os.freemem() ignora memória recuperável no macOS, por isso usamos o vm_stat.
-async function memory() {
-  const output = await run('/usr/bin/vm_stat')
-  const pageSize = Number(output.match(/page size of (\d+)/)?.[1] ?? 16384)
-  const pages = (label) => Number(output.match(new RegExp(`${label}:\\s+(\\d+)`))?.[1] ?? 0)
-  const used =
-    (pages('Anonymous pages') -
-      pages('Pages purgeable') +
-      pages('Pages wired down') +
-      pages('Pages occupied by compressor')) *
-    pageSize
-  return { total: os.totalmem(), used }
-}
+const screenCpu = cpuMeter()
+const sampleCpu = cpuMeter()
+
+const memory = async () => ({ total: os.totalmem(), used: parseVmStat(await run('/usr/bin/vm_stat')) })
+const swap = async () => parseSwap(await run('/usr/sbin/sysctl', ['vm.swapusage']))
 
 async function disk() {
   const stats = await fs.statfs('/System/Volumes/Data')
@@ -46,61 +45,65 @@ async function disk() {
 
 async function thermal() {
   const output = await run('/usr/bin/pmset', ['-g', 'therm'])
-  const limit = output.match(/CPU_Speed_Limit\s*=\s*(\d+)/)?.[1]
-  return { throttled: limit !== undefined && Number(limit) < 100, limit: limit ? Number(limit) : 100 }
+  const limit = Number(output.match(/CPU_Speed_Limit\s*=\s*(\d+)/)?.[1] ?? 100)
+  return { throttled: limit < 100, limit }
 }
 
-// Processos da última lista exibida: só eles podem ser encerrados.
-let listed = new Map()
+const readProcesses = async () => parsePs(await run('/bin/ps', ['-Ao', 'pid=,uid=,pcpu=,rss=,comm=', '-r']))
 
-async function readProcesses() {
-  const output = await run('/bin/ps', ['-Ao', 'pid=,uid=,pcpu=,rss=,comm=', '-r'])
-  return output
-    .split('\n')
-    .map((line) => line.trim().match(/^(\d+)\s+(\d+)\s+([\d.,]+)\s+(\d+)\s+(.+)$/))
-    .filter(Boolean)
-    .map(([, pid, uid, cpu, rss, command]) => ({
-      pid: Number(pid),
-      uid: Number(uid),
-      cpu: Number(cpu.replace(',', '.')),
-      memory: Number(rss) * 1024,
-      name: path.basename(command),
-      command,
-    }))
-}
+const context = () => ({ myUid: process.getuid(), ownPids: new Set([process.pid, ...app.getAppMetrics().map((metric) => metric.pid)]) })
 
-// Fica de fora o que é do sistema, de outro usuário ou do próprio Afina.
-function canKill({ pid, uid, command }) {
-  const own = new Set([process.pid, ...app.getAppMetrics().map((metric) => metric.pid)])
-  return uid === process.getuid() && !own.has(pid) && !/^\/(System|usr\/(libexec|sbin))\//.test(command)
-}
-
-async function processes() {
-  const top = (await readProcesses()).slice(0, 8).map((item) => ({ ...item, killable: canKill(item) }))
-  listed = new Map(top.filter((item) => item.killable).map((item) => [item.pid, item.command]))
-  return top
+// Processos exibidos em qualquer tela: só eles podem ser encerrados.
+const listed = new Map()
+function remember(processes) {
+  for (const item of processes) if (canKill(item, context())) listed.set(item.pid, item.command)
 }
 
 async function kill(pid) {
   const current = (await readProcesses()).find((item) => item.pid === pid)
-  // O PID pode ter sido reaproveitado por outro processo desde que a lista foi exibida.
-  if (!current || listed.get(pid) !== current.command || !canKill(current)) {
+  if (!sameProcess(listed.get(pid), current) || !canKill(current, context())) {
     throw new Error('Esse processo mudou ou já terminou. Atualize a lista.')
   }
-  process.kill(pid, 'SIGTERM')
+  await history.track(`Encerrou ${current.name}`, async () => process.kill(pid, 'SIGTERM'), { measure: true })
 }
 
 async function overview() {
-  const [mem, dsk, therm, procs] = await Promise.all([memory(), disk(), thermal(), processes()])
-  return {
+  const [mem, swp, dsk, therm, procs, items] = await Promise.all([memory(), swap(), disk(), thermal(), readProcesses(), startup.list()])
+  const top = procs.slice(0, 8).map((item) => ({ ...item, killable: canKill(item, context()) }))
+  remember(top)
+  const data = {
     chip: os.cpus()[0]?.model ?? 'Mac',
     macos: process.getSystemVersion(),
-    cpu: cpuUsage(),
+    cpu: screenCpu(),
     memory: mem,
+    swap: swp,
     disk: dsk,
     thermal: therm,
-    processes: procs,
+    uptime: os.uptime(),
+    startup: items.filter((item) => item.enabled).length,
+    processes: top,
   }
+  return { ...data, score: score(data) }
 }
 
-module.exports = { overview, kill }
+// Histórico para os gráficos: uma amostra a cada 30 s, só com o app aberto, por 7 dias.
+let samples = null
+async function sample() {
+  samples ??= await store.read('metrics.json', [])
+  const [mem, swp, dsk] = await Promise.all([memory(), swap(), disk()])
+  const now = Date.now()
+  samples.push({ time: now, cpu: sampleCpu(), memory: Math.round((mem.used / mem.total) * 100), swap: swp.used, disk: Math.round((dsk.used / dsk.total) * 100) })
+  samples = samples.filter((item) => now - item.time < 7 * 86400000)
+  await store.write('metrics.json', samples)
+}
+
+async function metrics() {
+  if (!samples?.length) await sample()
+  return samples
+}
+
+function startSampling() {
+  setInterval(() => sample().catch(console.error), 30000)
+}
+
+module.exports = { overview, kill, metrics, startSampling, readProcesses, remember, context }

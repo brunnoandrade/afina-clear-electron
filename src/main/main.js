@@ -1,56 +1,64 @@
 const path = require('node:path')
-const { app, BrowserWindow, ipcMain } = require('electron')
-const system = require('./system')
-const cleanup = require('./cleanup')
-const maintenance = require('./maintenance')
-const tweaks = require('./tweaks')
-const games = require('./games')
-const projects = require('./projects')
+const os = require('node:os')
+const fs = require('node:fs')
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } = require('electron')
 
-const handlers = {
-  'system:overview': () => system.overview(),
-  'system:kill': (_event, pid) => system.kill(pid),
-  'cleanup:scan': () => cleanup.scan(),
-  'cleanup:trash': (_event, paths) => cleanup.trash(paths),
-  'maintenance:list': () => maintenance.list(),
-  'maintenance:run': (_event, id) => maintenance.execute(id),
-  'tweaks:list': () => tweaks.list(),
-  'tweaks:set': (_event, id, enabled) => tweaks.set(id, enabled),
-  'projects:folders': () => projects.folders(),
-  'projects:addFolder': (event) => projects.addFolder(event),
-  'projects:removeFolder': (_event, folder) => projects.removeFolder(folder),
-  'projects:scan': () => projects.scan(),
-  'projects:clean': (_event, paths) => projects.clean(paths),
-  'projects:stop': (_event, dir) => projects.stop(dir),
-  'games:list': () => games.load(),
-  'games:apps': () => games.runningApps(),
-  'games:add': (event) => games.add(event),
-  'games:update': (_event, id, changes) => games.update(id, changes),
-  'games:remove': (_event, id) => games.remove(id),
-  'games:play': (_event, id) => games.play(id),
-  'games:restore': () => games.restore(),
-}
+// Modo de teste: dados falsos, sem tocar no sistema.
+const fake = process.env.AFINA_FAKE === '1' && !app.isPackaged
+if (fake) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'afina-fake-')))
+
+const handlers = fake ? require('../../test/fixtures') : require('./handlers')
+let tray
 
 function createWindow() {
   const window = new BrowserWindow({
-    width: 1040,
-    height: 720,
-    minWidth: 820,
-    minHeight: 560,
+    width: 1120,
+    height: 760,
+    minWidth: 900,
+    minHeight: 600,
     titleBarStyle: 'hiddenInset',
+    backgroundColor: '#0c0b14',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   })
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event) => event.preventDefault())
   window.loadFile(path.join(__dirname, '../renderer/index.html'))
+  return window
+}
+
+function showWindow() {
+  const window = BrowserWindow.getAllWindows()[0] ?? createWindow()
+  window.show()
+  window.focus()
+}
+
+// Nota de saúde na barra de menus, enquanto o app está aberto.
+async function updateTray() {
+  const { score, memory } = await handlers['system.overview'][0]()
+  tray.setTitle(`◆ ${score.value}`)
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: `Saúde ${score.value}/100 · memória ${Math.round((memory.used / memory.total) * 100)}%`, enabled: false },
+      ...score.issues.slice(0, 3).map((issue) => ({ label: issue.title, click: showWindow })),
+      { type: 'separator' },
+      { label: 'Abrir o Afina', click: showWindow },
+      { role: 'quit', label: 'Sair' },
+    ]),
+  )
 }
 
 app.whenReady().then(() => {
-  for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, handler)
+  for (const [channel, [handler, withEvent]] of Object.entries(handlers)) {
+    ipcMain.handle(channel, (event, ...args) => (withEvent ? handler(event, ...args) : handler(...args)))
+  }
   createWindow()
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
+  app.on('activate', showWindow)
+  if (!fake) {
+    require('./system').startSampling()
+    tray = new Tray(nativeImage.createEmpty())
+    updateTray().catch(console.error)
+    setInterval(() => updateTray().catch(console.error), 5 * 60000)
+  }
 })
 
 app.on('window-all-closed', () => app.quit())

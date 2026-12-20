@@ -1,26 +1,14 @@
 const path = require('node:path')
-const fs = require('node:fs/promises')
 const crypto = require('node:crypto')
-const { app, dialog, BrowserWindow } = require('electron')
+const { dialog, BrowserWindow } = require('electron')
 const { run } = require('./run')
-
-const file = () => path.join(app.getPath('userData'), 'games.json')
+const store = require('./store')
 
 // Apps fechados na última partida, para reabrir depois.
 let closed = []
 
-async function load() {
-  try {
-    return JSON.parse(await fs.readFile(file(), 'utf8'))
-  } catch (error) {
-    if (error.code === 'ENOENT') return []
-    throw error
-  }
-}
-
-async function save(profiles) {
-  await fs.writeFile(file(), JSON.stringify(profiles, null, 2))
-}
+const load = () => store.read('games.json', [])
+const save = (profiles) => store.write('games.json', profiles)
 
 async function runningApps() {
   const output = await run('/usr/bin/osascript', [
