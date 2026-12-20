@@ -18,6 +18,7 @@ Central de análise e desempenho do Mac.
 | Visão geral | Nota de saúde e processos pesados | Encerrar perde o que não foi salvo |
 | Desempenho | Memória por app, portas, serviços, antes e depois | Parar um serviço afeta quem depende dele |
 | Inicialização | Liga e desliga o que sobe sozinho | Reversível; itens de banco podem ser necessários |
+| Internet | Teste de velocidade, latência, DNS, tráfego por app e diagnóstico | Trocar o DNS muda quem vê os sites que você acessa; reversível |
 | Gráficos | Processador, memória, swap e disco por até 7 dias | Só leitura |
 | Limpeza | Caches e registros para o Lixo; Docker, Homebrew, pnpm e simuladores | As ferramentas apagam direto |
 | Projetos | node_modules e builds para o Lixo | Recriados ao reinstalar |

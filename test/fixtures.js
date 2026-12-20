@@ -37,6 +37,12 @@ const data = {
   'performance.memory': [{ key: '/Applications/ExemploApp.app', name: 'ExemploApp', app: '/Applications/ExemploApp.app', memory: 3 * GB, cpu: 5, pids: [10, 11], killable: true }],
   'performance.ports': [{ pid: 20, name: 'node', ports: [3000], killable: true }],
   'performance.services': [{ name: 'mysql', running: true }],
+  'network.info': { gateway: '192.168.0.1', device: 'en0', service: 'Wi-Fi', isWifi: true, wifi: { band: '2.4', channel: '6', width: '20', standard: '802.11n', rate: 144, signal: -70, noise: -90, snr: 20 }, dns: ['1.1.1.1'], manualDns: true, speeds: [] },
+  'network.ping': { gateway: { avg: 4, jitter: 1, loss: 0, max: 6 }, cloudflare: { avg: 25, jitter: 3, loss: 0, max: 30 }, google: { avg: 27, jitter: 3, loss: 0, max: 31 } },
+  'network.speed': { result: { time: now, down: 300, up: 40, rtt: 30, rpm: 80 }, speeds: [{ time: now, down: 300, up: 40, rtt: 30, rpm: 80 }] },
+  'network.dns': [{ name: 'Cloudflare', server: '1.1.1.1', current: false, median: 10, failed: 0 }, { name: 'Atual (9.9.9.9)', server: '9.9.9.9', current: true, median: 40, failed: 0 }],
+  'network.usage': [{ name: 'firefox', pid: 40, down: 5 * 1024 * 1024, up: 1000, killable: true }],
+  'network.diagnose': [{ level: 'care', title: 'Wi-Fi na faixa de 2,4 GHz', advice: 'Use 5 GHz.' }],
   'startup.list': [{ id: 'user:exemplo', label: 'com.exemplo.agente', where: 'Seu usuário', program: '/x', memory: 0, enabled: true, note: '' }],
   'cleanup.scan': [{ id: 'caches', label: 'Caches de apps', level: 'care', effect: 'Recria depois.', items: [{ path: '/fake/cache', name: 'com.exemplo', size: GB }] }],
   'cleanup.trash': { moved: 1, failed: [] },
@@ -57,7 +63,7 @@ const data = {
 const channels = [
   ...Object.keys(data),
   'system.kill', 'performance.quit', 'performance.setService', 'startup.set', 'startup.loginItems', 'storage.reveal', 'storage.trash',
-  'dev.run', 'apps.uninstall', 'projects.addFolder', 'projects.removeFolder', 'projects.stop', 'tweaks.set',
+  'dev.run', 'network.setDns', 'network.restartWifi', 'apps.uninstall', 'projects.addFolder', 'projects.removeFolder', 'projects.stop', 'tweaks.set',
   'games.add', 'games.update', 'games.remove', 'games.play', 'games.restore',
 ]
 

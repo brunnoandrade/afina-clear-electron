@@ -29,7 +29,7 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
 
   await t.test('todas as abas abrem', async () => {
     const views = await page.$$eval('nav button', (items) => items.map((item) => [item.dataset.view, item.textContent]))
-    assert.equal(views.length, 11)
+    assert.equal(views.length, 12)
     for (const [view, title] of views) await open(view, title)
   })
 
@@ -54,6 +54,21 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
     await page.getByRole('button', { name: 'Limpar selecionados' }).click()
     await page.waitForTimeout(500)
     assert.deepEqual((await calls('projects.clean'))[0].args, [['/fake/antigo'], ['node_modules']])
+  })
+
+  await t.test('internet: medir tudo pede confirmação e trocar DNS exige confirmar', async () => {
+    await open('internet', 'Internet')
+    answer = false
+    await page.getByRole('button', { name: 'Medir tudo' }).click()
+    assert.equal((await calls('network.speed')).length, 0)
+    await page.getByRole('button', { name: 'Cloudflare', exact: true }).click()
+    assert.equal((await calls('network.setDns')).length, 0)
+    answer = true
+    await page.getByRole('button', { name: 'Medir tudo' }).click()
+    await page.getByText('300 Mbps').waitFor()
+    await page.getByRole('button', { name: 'Google', exact: true }).click()
+    await page.waitForTimeout(300)
+    assert.deepEqual((await calls('network.setDns'))[0].args, ['google'])
   })
 
   await t.test('limpeza: nada vem marcado', async () => {

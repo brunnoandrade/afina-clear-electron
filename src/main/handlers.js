@@ -9,6 +9,7 @@ const projects = require('./projects')
 const maintenance = require('./maintenance')
 const tweaks = require('./tweaks')
 const games = require('./games')
+const network = require('./network')
 const history = require('./history')
 
 // canal: [função, recebe o evento]
@@ -22,6 +23,14 @@ module.exports = {
   'performance.ports': [performance.ports],
   'performance.services': [performance.services],
   'performance.setService': [performance.setService],
+  'network.info': [network.info],
+  'network.ping': [network.ping],
+  'network.speed': [network.speed],
+  'network.dns': [network.benchmarkDns],
+  'network.setDns': [network.setDns],
+  'network.usage': [network.usage],
+  'network.restartWifi': [network.restartWifi],
+  'network.diagnose': [network.diagnose],
   'startup.list': [startup.list],
   'startup.set': [startup.set],
   'startup.loginItems': [startup.openLoginItems],
