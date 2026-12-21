@@ -1,6 +1,7 @@
 views.power = {
   title: 'Energia',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const data = await call('power.info')
     const battery = data.battery
     let energy = null

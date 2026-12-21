@@ -2,6 +2,8 @@ import * as path from 'node:path'
 import * as os from 'node:os'
 import * as fs from 'node:fs'
 import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } from 'electron'
+import * as progress from './progress'
+import * as theme from './theme'
 // Modo de teste: dados falsos, sem tocar no sistema.
 const fake = process.env.AFINA_FAKE === '1' && !app.isPackaged
 if (fake) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'afina-fake-')))
@@ -50,10 +52,26 @@ async function updateTray() {
   )
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   for (const [channel, [handler, withEvent]] of Object.entries(handlers) as [string, [(...args: any[]) => any, boolean?]][]) {
     ipcMain.handle(channel, (event, ...args) => (withEvent ? handler(event, ...args) : handler(...args)))
   }
+  // Chamadas rastreadas: mesmo handler, mais andamento e classificação de permissão.
+  ipcMain.handle('afina:call', async (event, id: number, channel: string, args: any[]) => {
+    const entry = (handlers as Record<string, [(...args: any[]) => any, boolean?]>)[channel]
+    if (!entry) throw new Error(`Canal desconhecido: ${channel}`)
+    const [handler, withEvent] = entry
+    const context = { id, send: (message) => !event.sender.isDestroyed() && event.sender.send('afina:progress', message) }
+    try {
+      return await progress.track(context, async () => (withEvent ? handler(event, ...args) : handler(...args)))
+    } catch (error) {
+      const kind = progress.permissionKind(error.message ?? '')
+      if (/-128|User canceled/i.test(error.message ?? '')) throw new Error('CANCEL:Você cancelou o pedido de senha.')
+      if (kind) throw new Error(`PERM:${kind}:${error.message}`)
+      throw error
+    }
+  })
+  if (!fake) await theme.load().catch(console.error)
   createWindow()
   app.on('activate', showWindow)
   if (!fake) {

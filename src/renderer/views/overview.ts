@@ -17,7 +17,8 @@ function stat(label, value, percent, detail) {
 
 views.overview = {
   title: 'Visão geral',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const data = await call('system.overview')
     const percent = ({ used, total }) => Math.round((used / total) * 100)
     const days = Math.floor(data.uptime / 86400)

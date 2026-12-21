@@ -14,6 +14,14 @@ O código fica em `.ts`; o `tsc` gera os `.js` ao lado (ignorados pelo git). Tod
 | `npm run test:e2e` | Clica nas telas com dados falsos, sem tocar no sistema |
 | `npm run build` | Gera `dist/Afina Clear-darwin-arm64/Afina Clear.app` |
 
+## Carregamento e permissões
+
+- Cada aba guarda o que já carregou. Trocar de aba não interrompe a análise: ela termina sozinha e a aba mostra um ponto roxo ("atualizada em segundo plano").
+- Toda análise mostra uma barra com a etapa e a porcentagem, na tela e no menu lateral.
+- Se o macOS bloquear uma pasta, a etapa pausa e a tela explica como liberar. Ao voltar dos Ajustes do Sistema, ela continua de onde parou. Esperas pela senha de administrador também aparecem na barra.
+- **Atualizar tudo** refaz todas as abas, duas por vez. Marque "Incluir análises pesadas" para rodar também Limpeza, Duplicados, Disco, Projetos, Atualizações e os testes de Internet.
+- O tema (Sistema, Claro ou Escuro) fica no rodapé do menu e é lembrado entre as aberturas.
+
 ## Abas e risco
 
 | Aba | O que faz | Risco |

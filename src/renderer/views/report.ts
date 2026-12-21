@@ -1,6 +1,7 @@
 views.report = {
   title: 'Alertas e relatório',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const alerts = await call('alerts.get')
     const field = (label, key, unit, min, max, step = 1) => {
       const input = h('input', { type: 'number', value: alerts[key], min, max, step, ariaLabel: label, style: 'width: 80px' })

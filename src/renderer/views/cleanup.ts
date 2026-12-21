@@ -2,7 +2,11 @@ let cleanupResult = null
 
 views.cleanup = {
   title: 'Limpeza',
-  async render(show) {
+  steps: 2,
+  async scan({ call }) {
+    cleanupResult = await call('cleanup.scan')
+  },
+  async render(show, { call, render }) {
     const [tools, browsers] = await Promise.all([call('dev.list'), call('browsers.list')])
     const pick = picker('Mover para o Lixo', async (paths) => {
       const result = await call('cleanup.trash', paths)

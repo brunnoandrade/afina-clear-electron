@@ -19,6 +19,7 @@ const project = (name, days, extra = {}) => ({
 })
 
 const data = {
+  'theme.get': { mode: 'system', dark: true },
   'system.overview': {
     chip: 'Apple M1 Pro',
     macos: '26.0',
@@ -78,7 +79,7 @@ const channels = [
   ...Object.keys(data),
   'system.kill', 'performance.quit', 'performance.setService', 'startup.set', 'startup.loginItems', 'storage.reveal', 'storage.trash',
   'dev.run', 'network.setDns', 'network.restartWifi', 'power.setLowPower', 'alerts.test', 'docker.stop', 'docker.quit', 'docker.open', 'duplicates.reveal', 'updates.brew', 'updates.npm', 'updates.macos', 'apps.uninstall', 'projects.addFolder', 'projects.removeFolder', 'projects.stop', 'tweaks.set',
-  'games.add', 'games.update', 'games.remove', 'games.play', 'games.restore',
+  'theme.set', 'permissions.open', 'games.add', 'games.update', 'games.remove', 'games.play', 'games.restore',
 ]
 
 export default Object.fromEntries(
@@ -87,6 +88,10 @@ export default Object.fromEntries(
     [
       async (...args) => {
         calls.push({ channel, args })
+        // Os testes podem atrasar um canal ou fingir que o macOS bloqueou a permissão.
+        await new Promise((resolve) => setTimeout(resolve, globalThis.afinaDelay?.[channel] ?? 0))
+        if (globalThis.afinaBlocked?.has(channel)) throw new Error('Operation not permitted')
+        if (channel === 'theme.set') return { mode: args[0], dark: args[0] !== 'light' }
         return structuredClone(data[channel] ?? null)
       },
     ],

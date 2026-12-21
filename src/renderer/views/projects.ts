@@ -5,7 +5,11 @@ const projectFilter = { days: 0, kinds: new Set(['node_modules']) }
 
 views.projects = {
   title: 'Projetos',
-  async render(show) {
+  steps: 1,
+  async scan({ call }) {
+    projectList = await call('projects.scan')
+  },
+  async render(show, { call, render }) {
     const folders = await call('projects.folders')
     const selected = new Set()
     const results = h('div')

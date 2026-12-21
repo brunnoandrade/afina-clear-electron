@@ -3,7 +3,6 @@ const main = document.getElementById('main')
 const toastBox = document.getElementById('toast')
 const views: Record<string, any> = {}
 const ORDER = ['overview', 'performance', 'power', 'docker', 'internet', 'startup', 'charts', 'cleanup', 'duplicates', 'projects', 'storage', 'apps', 'updates', 'maintenance', 'tweaks', 'games', 'report']
-const call = (channel: string, ...args: any[]) => window.afina.invoke(channel, ...args)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // Nomes de arquivos e apps entram sempre como texto, nunca como HTML.
@@ -62,11 +61,10 @@ const info = (title: string, detail?: any, tip?: string) =>
 const empty = (text: string) => h('p', { className: 'muted', textContent: text })
 
 function header(title: string, subtitle?: string, ...actions: any[]) {
-  const index = String(ORDER.indexOf(current) + 1).padStart(2, '0')
   return h(
     'div',
     { className: 'head' },
-    h('div', {}, h('p', { className: 'eyebrow', textContent: `// ${index} - afina clear` }), h('h2', { textContent: title }), h('p', { className: 'muted', textContent: subtitle })),
+    h('div', {}, h('p', { className: 'eyebrow', textContent: '// 00 - afina clear' }), h('h2', { textContent: title }), h('p', { className: 'muted', textContent: subtitle })),
     h('div', { className: 'actions' }, actions),
   )
 }
@@ -108,28 +106,4 @@ function picker(label: string, onTrash: (paths: string[]) => any): any {
   }
   refresh()
   return { box, bar: h('div', { className: 'toolbar' }, action, total), clear: () => (selected.clear(), refresh()) }
-}
-
-let current = 'overview'
-let generation = 0
-async function render() {
-  const mine = ++generation
-  // Uma tela lenta não pode sobrescrever outra aberta depois.
-  const show = (...nodes) => {
-    if (mine === generation) main.replaceChildren(...nodes.flat(Infinity).filter(Boolean))
-  }
-  try {
-    await views[current].render(show)
-  } catch (error) {
-    show(empty('Não foi possível carregar esta tela.'))
-    fail(error)
-  }
-}
-
-function go(name) {
-  current = name
-  for (const item of document.querySelectorAll('nav button')) item.toggleAttribute('aria-current', (item as HTMLElement).dataset.view === name)
-  main.replaceChildren(empty('Carregando...'))
-  main.scrollTop = 0
-  return render()
 }

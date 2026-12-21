@@ -2,6 +2,7 @@ import * as os from 'node:os'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { execFile, type ExecFileOptions } from 'node:child_process'
+import * as progress from './progress'
 // Um .app aberto pelo Finder não herda o PATH do terminal (brew, docker, nvm).
 function which(name: string): string | null {
   const nvm = path.join(os.homedir(), '.nvm/versions/node')
@@ -28,11 +29,22 @@ function run(file: string, args: string[] = [], options: ExecFileOptions = {}): 
 }
 
 // Para comandos que falham em parte mas ainda imprimem o resultado (du, lsof).
-const runPartial = (file: string, args?: string[], options?: ExecFileOptions): Promise<string> => run(file, args, options).catch((error) => error.stdout ?? '')
+const runPartial = (file: string, args?: string[], options?: ExecFileOptions): Promise<string> =>
+  run(file, args, options).catch((error) => {
+    // A análise segue com o que deu para ler, e a tela avisa o que ficou de fora.
+    const kind = progress.permissionKind(error.message ?? '')
+    if (kind) progress.hint(kind)
+    return error.stdout ?? ''
+  })
 
 // Pede a senha pelo diálogo do próprio macOS. Só recebe comandos montados pelo app.
-function runAsAdmin(command: string) {
-  return run('/usr/bin/osascript', ['-e', 'on run argv', '-e', 'do shell script (item 1 of argv) with administrator privileges', '-e', 'end run', command])
+async function runAsAdmin(command: string) {
+  progress.waiting('Aguardando a senha de administrador do Mac')
+  try {
+    return await run('/usr/bin/osascript', ['-e', 'on run argv', '-e', 'do shell script (item 1 of argv) with administrator privileges', '-e', 'end run', command])
+  } finally {
+    progress.waiting(null)
+  }
 }
 
 export { run, runPartial, runAsAdmin, which }

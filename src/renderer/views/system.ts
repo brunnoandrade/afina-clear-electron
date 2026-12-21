@@ -1,6 +1,7 @@
 views.maintenance = {
   title: 'Manutenção',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const tasks = await call('maintenance.list')
     show(
       header('Manutenção', 'Use para resolver problemas específicos. Não é preciso rodar tudo.'),
@@ -35,7 +36,8 @@ views.maintenance = {
 
 views.tweaks = {
   title: 'Ajustes',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const tweaks: any[] = await call('tweaks.list')
     const groups = Map.groupBy(tweaks, (item) => item.group)
     show(

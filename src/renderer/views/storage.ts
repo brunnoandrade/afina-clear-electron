@@ -4,7 +4,11 @@ let appChosen = null
 
 views.storage = {
   title: 'Disco',
-  async render(show) {
+  steps: 1,
+  async scan({ call }) {
+    diskResult = await call('storage.scan')
+  },
+  async render(show, { call, render }) {
     const analyze = async () => {
       toast('Medindo o disco, isso pode levar alguns minutos...')
       diskResult = await call('storage.scan')
@@ -50,7 +54,8 @@ views.storage = {
 
 views.apps = {
   title: 'Aplicativos',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     appList ??= await call('apps.list')
     const pick = picker('Desinstalar', async (paths) => {
       const result = await call('apps.uninstall', paths)

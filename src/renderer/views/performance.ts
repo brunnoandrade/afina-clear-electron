@@ -1,6 +1,7 @@
 views.performance = {
   title: 'Desempenho',
-  async render(show) {
+  steps: 4,
+  async render(show, { call, render }) {
     const [groups, ports, services, history] = await Promise.all([
       call('performance.memory'),
       call('performance.ports'),
@@ -86,7 +87,8 @@ views.performance = {
 
 views.startup = {
   title: 'Inicialização',
-  async render(show) {
+  steps: 2,
+  async render(show, { call, render }) {
     const [items, login] = await Promise.all([call('startup.list'), call('startup.btm')])
     show(
       header(

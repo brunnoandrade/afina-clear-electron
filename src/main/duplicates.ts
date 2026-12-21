@@ -1,6 +1,7 @@
 import * as os from 'node:os'
 import * as path from 'node:path'
 import * as fs from 'node:fs/promises'
+import * as progress from './progress'
 import * as crypto from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { shell } from 'electron'
@@ -46,13 +47,20 @@ const bucket = (items, key) => {
 
 async function scan() {
   const files = []
-  for (const name of ['Downloads', 'Desktop', 'Documents', 'Movies']) await walk(path.join(home, name), 6, files)
+  const folders = ['Downloads', 'Desktop', 'Documents', 'Movies']
+  for (const [index, name] of folders.entries()) {
+    progress.report((index / folders.length) * 0.3, `Listando ${name}`)
+    await walk(path.join(home, name), 6, files)
+  }
 
   let spent = 0
   const found = []
   let truncated = false
   // Tamanho igual, depois o começo do arquivo, e só então o arquivo inteiro.
-  for (const sameSize of bucket(files, (file) => file.size)) {
+  const sizes = bucket(files, (file) => file.size)
+  let checked = 0
+  for (const sameSize of sizes) {
+    progress.report(0.3 + (checked++ / Math.max(sizes.length, 1)) * 0.7, `Comparando arquivos (${checked} de ${sizes.length} grupos)`)
     const partial = []
     for (const file of sameSize) partial.push({ ...file, head: await hash(file.path, { end: 262143 }).catch(() => null) })
     for (const candidates of bucket(partial.filter((file) => file.head), (file) => file.head)) {

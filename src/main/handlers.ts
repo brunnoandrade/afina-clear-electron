@@ -18,8 +18,13 @@ import * as duplicates from './duplicates'
 import * as updates from './updates'
 import * as report from './report'
 import * as history from './history'
+import * as theme from './theme'
+import * as permissions from './permissions'
 // canal: [função, recebe o evento]
 export default {
+  'permissions.open': [permissions.open],
+  'theme.get': [theme.get],
+  'theme.set': [theme.set],
   'system.overview': [system.overview],
   'system.metrics': [system.metrics],
   'system.kill': [system.kill],

@@ -1,6 +1,7 @@
 views.games = {
   title: 'Jogos',
-  async render(show) {
+  steps: 2,
+  async render(show, { call, render }) {
     const [profiles, apps] = await Promise.all([call('games.list'), call('games.apps')])
 
     const profileCard = (profile) => {

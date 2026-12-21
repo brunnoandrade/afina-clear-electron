@@ -41,7 +41,8 @@ const chartState = { hours: 1, paused: false, table: false }
 
 views.charts = {
   title: 'Gráficos',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const all = await call('system.metrics')
     const samples = all.filter((item) => Date.now() - item.time <= chartState.hours * 3600000)
     const toggle = (label, pressed, change) => {

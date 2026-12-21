@@ -2,7 +2,11 @@ let updatesResult = null
 
 views.updates = {
   title: 'Atualizações',
-  async render(show) {
+  steps: 1,
+  async scan({ call }) {
+    updatesResult = await call('updates.check')
+  },
+  async render(show, { call, render }) {
     async function check() {
       toast('Verificando, leva cerca de 1 minuto...')
       updatesResult = await call('updates.check')

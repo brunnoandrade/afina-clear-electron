@@ -27,7 +27,7 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
   })
 
   await t.test('todas as abas abrem', async () => {
-    const views = await page.$$eval('nav button', (items) => items.map((item) => [item.dataset.view, item.textContent]))
+    const views = await page.$$eval('nav button[data-view]', (items) => items.map((item) => [item.dataset.view, item.textContent]))
     assert.equal(views.length, 17)
     for (const [view, title] of views) await open(view, title)
   })
@@ -108,7 +108,7 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
     await open('updates', 'Atualizações')
     await page.getByRole('button', { name: 'Verificar' }).click()
     await page.getByText('macOS Exemplo').waitFor()
-    await page.getByRole('button', { name: 'Atualizar' }).click()
+    await page.getByRole('button', { name: 'Atualizar', exact: true }).click()
     await page.waitForTimeout(300)
     assert.deepEqual((await calls('updates.brew'))[0].args, ['git'])
 
@@ -123,6 +123,61 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
     await page.getByText('Caches de apps').click()
     assert.equal(await page.locator('details input:checked').count(), 0)
     assert.equal(await page.getByRole('button', { name: 'Mover para o Lixo' }).isVisible(), false)
+  })
+
+  await t.test('a análise continua em segundo plano ao trocar de aba', async () => {
+    await app.evaluate(() => (globalThis.afinaDelay = { 'docker.status': 1500 }))
+    const before = (await calls('docker.status')).length
+    await page.click('nav button[data-view=docker]')
+    await page.evaluate(() => void render())
+    await page.waitForFunction(() => (document.querySelector('nav button[data-view=docker]') as HTMLElement).dataset.state === 'loading')
+    // A barra existe e diz o que está sendo feito.
+    assert.match(await page.locator('.pane[data-view=docker] .loadbar .status').textContent(), /Consultando o Docker/)
+    await page.click('nav button[data-view=overview]')
+    await page.waitForFunction(() => (document.querySelector('nav button[data-view=docker]') as HTMLElement).dataset.state === 'new', null, { timeout: 8000 })
+    // Terminou sozinha, sem ninguém olhando, e abrir a aba não refaz a chamada.
+    await page.click('nav button[data-view=docker]')
+    await page.locator('h2', { hasText: 'Docker' }).waitFor()
+    assert.equal((await calls('docker.status')).length, before + 1)
+    await app.evaluate(() => (globalThis.afinaDelay = {}))
+  })
+
+  await t.test('permissão negada pausa a etapa e continua depois de liberada', async () => {
+    await app.evaluate(() => (globalThis.afinaBlocked = new Set(['tweaks.list'])))
+    await page.click('nav button[data-view=tweaks]')
+    await page.evaluate(() => void render())
+    await page.getByRole('button', { name: 'Continuar agora' }).waitFor()
+    assert.equal(await page.locator('nav button[data-view=tweaks]').getAttribute('data-state'), 'blocked')
+    assert.equal((await calls('permissions.open')).length, 0)
+    await page.getByRole('button', { name: 'Abrir Ajustes' }).click()
+    await page.waitForTimeout(200)
+    assert.equal((await calls('permissions.open')).length, 1)
+    await app.evaluate(() => globalThis.afinaBlocked.clear())
+    await page.getByRole('button', { name: 'Continuar agora' }).click()
+    await page.locator('h2', { hasText: 'Ajustes' }).waitFor()
+    assert.equal(await page.locator('nav button[data-view=tweaks]').getAttribute('data-state'), 'idle')
+  })
+
+  await t.test('atualizar tudo refaz todas as abas', async () => {
+    const before = (await calls('system.overview')).length
+    const scans = (await calls('cleanup.scan')).length
+    await page.getByRole('button', { name: 'Atualizar tudo' }).click()
+    await page.getByRole('button', { name: 'Atualizar tudo' }).waitFor({ timeout: 20000 })
+    assert.ok((await calls('system.overview')).length > before)
+    assert.equal((await calls('cleanup.scan')).length, scans)
+    await page.locator('#heavy').check()
+    await page.getByRole('button', { name: 'Atualizar tudo' }).click()
+    await page.getByRole('button', { name: 'Atualizar tudo' }).waitFor({ timeout: 20000 })
+    assert.equal((await calls('cleanup.scan')).length, scans + 1)
+    assert.ok((await calls('duplicates.scan')).length >= 1)
+  })
+
+  await t.test('tema: sistema, claro e escuro', async () => {
+    for (const mode of ['light', 'dark', 'system']) {
+      await page.getByRole('button', { name: { light: 'Claro', dark: 'Escuro', system: 'Sistema' }[mode], exact: true }).click()
+      await page.waitForFunction((value) => document.querySelector(`.themes button[data-mode=${value}]`).getAttribute('aria-pressed') === 'true', mode)
+    }
+    assert.deepEqual((await calls('theme.set')).map((item) => item.args[0]), ['light', 'dark', 'system'])
   })
 
   assert.deepEqual(errors, [])

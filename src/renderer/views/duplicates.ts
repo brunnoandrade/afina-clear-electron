@@ -2,7 +2,11 @@ let dupes = null
 
 views.duplicates = {
   title: 'Duplicados',
-  async render(show) {
+  steps: 1,
+  async scan({ call }) {
+    dupes = await call('duplicates.scan')
+  },
+  async render(show, { call, render }) {
     const pick = picker('Mover cópias para o Lixo', async (paths) => {
       const result = await call('duplicates.clean', paths)
       await analyze()

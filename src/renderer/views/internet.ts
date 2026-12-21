@@ -9,7 +9,14 @@ const snrLabel = (snr) => (snr === null ? '' : snr >= 40 ? 'excelente' : snr >= 
 
 views.internet = {
   title: 'Internet',
-  async render(show) {
+  steps: 2,
+  async scan({ call }) {
+    internet.traffic = await call('network.usage')
+    internet.pings = await call('network.ping')
+    internet.dns = await call('network.dns')
+    internet.speed = await call('network.speed')
+  },
+  async render(show, { call, render }) {
     internet.info = await call('network.info')
     const { info: data } = internet
     const again = () => render()

@@ -4,6 +4,7 @@ import * as system from './system'
 import { run, runPartial, runAsAdmin } from './run'
 import { canKill } from '../core/guard'
 import * as net from '../core/network'
+import * as progress from './progress'
 // DNS só muda para estas opções fixas.
 const PRESETS = {
   cloudflare: { name: 'Cloudflare', servers: ['1.1.1.1', '1.0.0.1'] },
@@ -59,7 +60,8 @@ async function ping() {
 }
 
 async function speed() {
-  const output = await run('/usr/bin/networkQuality', ['-c', '-s', '-M', '60'], { timeout: 120000 })
+  const stop = progress.timed(25, 'Medindo download, upload e latência')
+  const output = await run('/usr/bin/networkQuality', ['-c', '-s', '-M', '60'], { timeout: 120000 }).finally(stop)
   const result = { time: Date.now(), ...net.parseQuality(JSON.parse(output)) }
   const saved = [result, ...(await store.read('speedtests.json', []))].slice(0, 20)
   await store.write('speedtests.json', saved)

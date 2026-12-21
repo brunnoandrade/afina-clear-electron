@@ -1,6 +1,7 @@
 views.docker = {
   title: 'Docker',
-  async render(show) {
+  steps: 1,
+  async render(show, { call, render }) {
     const data = await call('docker.status')
     const after = async (message) => {
       await wait(1500)
