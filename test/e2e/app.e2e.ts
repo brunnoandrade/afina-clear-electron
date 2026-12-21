@@ -27,6 +27,7 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
   })
 
   await t.test('todas as abas abrem', async () => {
+    await page.locator('nav button[data-view=report]').waitFor()
     const views = await page.$$eval('nav button[data-view]', (items) => items.map((item) => [item.dataset.view, item.textContent]))
     assert.equal(views.length, 17)
     for (const [view, title] of views) await open(view, title)
