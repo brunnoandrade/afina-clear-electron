@@ -40,7 +40,7 @@ async function problems() {
 }
 
 function notify(problem, onClick) {
-  const notification = new Notification({ title: `Afina: ${problem.title}`, body: problem.body })
+  const notification = new Notification({ title: `Afina Clear: ${problem.title}`, body: problem.body })
   notification.on('click', onClick)
   notification.show()
 }

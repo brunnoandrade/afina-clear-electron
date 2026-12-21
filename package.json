@@ -1,6 +1,6 @@
 {
-  "name": "afina",
-  "productName": "Afina",
+  "name": "afina-clear",
+  "productName": "Afina Clear",
   "version": "0.1.0",
   "private": true,
   "description": "Manutenção, limpeza, ajustes e perfis de jogo para macOS",
@@ -9,7 +9,7 @@
     "start": "electron .",
     "test": "node --test test/*.test.js",
     "test:e2e": "node --test test/e2e/app.e2e.js",
-    "build": "electron-packager . Afina --platform=darwin --arch=arm64 --icon=assets/icon.icns --out=dist --overwrite --app-bundle-id=br.com.brunnoandrade.afina --ignore=\"^/(test|dist|PLANO\\.md)\" && codesign --force --deep --sign - dist/Afina-darwin-arm64/Afina.app"
+    "build": "electron-packager . \"Afina Clear\" --platform=darwin --arch=arm64 --icon=assets/icon.icns --out=dist --overwrite --app-bundle-id=br.com.brunnoandrade.afina --ignore=\"^/(test|dist|PLANO\\.md)\" && codesign --force --deep --sign - \"dist/Afina Clear-darwin-arm64/Afina Clear.app\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

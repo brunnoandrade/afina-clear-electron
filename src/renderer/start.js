@@ -1,4 +1,4 @@
-const brand = h('h1', {}, 'Afina', h('span', { textContent: '_' }))
+const brand = h('h1', {}, 'Afina Clear', h('span', { textContent: '_' }))
 document.querySelector('nav').append(
   brand,
   ...ORDER.filter((name) => views[name]).map((name) => {

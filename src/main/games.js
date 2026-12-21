@@ -21,7 +21,7 @@ async function runningApps() {
        .filter((a) => a.activationPolicy == 0)
        .map((a) => ({ name: a.localizedName.js, id: a.bundleIdentifier.js })))`,
   ])
-  const own = new Set(['Finder', 'Afina', 'Electron'])
+  const own = new Set(['Finder', 'Afina', 'Afina Clear', 'Electron'])
   return JSON.parse(output)
     .filter((item) => item.id && !own.has(item.name))
     .sort((a, b) => a.name.localeCompare(b.name))

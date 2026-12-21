@@ -74,10 +74,10 @@ test('telas e fluxos com confirmação', { timeout: 120000 }, async (t) => {
   await t.test('ajustes: restaurar tudo pede confirmação', async () => {
     await open('tweaks', 'Ajustes')
     answer = false
-    await page.getByRole('button', { name: 'Restaurar tudo que o Afina mudou' }).click()
+    await page.getByRole('button', { name: 'Restaurar tudo que o Afina Clear mudou' }).click()
     assert.equal((await calls('tweaks.restoreAll')).length, 0)
     answer = true
-    await page.getByRole('button', { name: 'Restaurar tudo que o Afina mudou' }).click()
+    await page.getByRole('button', { name: 'Restaurar tudo que o Afina Clear mudou' }).click()
     await page.waitForTimeout(300)
     assert.equal((await calls('tweaks.restoreAll')).length, 1)
   })

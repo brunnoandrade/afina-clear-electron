@@ -66,7 +66,7 @@ function header(title, subtitle, ...actions) {
   return h(
     'div',
     { className: 'head' },
-    h('div', {}, h('p', { className: 'eyebrow', textContent: `// ${index} - afina` }), h('h2', { textContent: title }), h('p', { className: 'muted', textContent: subtitle })),
+    h('div', {}, h('p', { className: 'eyebrow', textContent: `// ${index} - afina clear` }), h('h2', { textContent: title }), h('p', { className: 'muted', textContent: subtitle })),
     h('div', { className: 'actions' }, actions),
   )
 }

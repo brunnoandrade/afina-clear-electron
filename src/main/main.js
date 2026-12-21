@@ -7,6 +7,9 @@ const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage } = require('electr
 const fake = process.env.AFINA_FAKE === '1' && !app.isPackaged
 if (fake) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'afina-fake-')))
 
+// Mantém a pasta de dados antiga (Afina) para não perder histórico e ajustes.
+if (!fake) app.setPath('userData', path.join(app.getPath('appData'), 'Afina'))
+
 const handlers = fake ? require('../../test/fixtures') : require('./handlers')
 let tray
 let keepAlive = false
@@ -42,7 +45,7 @@ async function updateTray() {
       { label: `Saúde ${score.value}/100 · memória ${Math.round((memory.used / memory.total) * 100)}%`, enabled: false },
       ...score.issues.slice(0, 3).map((issue) => ({ label: issue.title, click: showWindow })),
       { type: 'separator' },
-      { label: 'Abrir o Afina', click: showWindow },
+      { label: 'Abrir o Afina Clear', click: showWindow },
       { role: 'quit', label: 'Sair' },
     ]),
   )

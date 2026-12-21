@@ -1,4 +1,4 @@
-# Afina
+# Afina Clear
 
 Central de análise e desempenho do Mac.
 
@@ -9,7 +9,7 @@ Central de análise e desempenho do Mac.
 | `npm start` | Abre o app |
 | `npm test` | Testa a leitura dos comandos e a trava de segurança |
 | `npm run test:e2e` | Clica nas telas com dados falsos, sem tocar no sistema |
-| `npm run build` | Gera `dist/Afina-darwin-arm64/Afina.app` |
+| `npm run build` | Gera `dist/Afina Clear-darwin-arm64/Afina Clear.app` |
 
 ## Abas e risco
 

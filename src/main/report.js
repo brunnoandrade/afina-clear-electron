@@ -14,7 +14,7 @@ async function build() {
   const lines = [
     `# Relatório do Mac`,
     '',
-    `Gerado em ${new Date().toLocaleString('pt-BR')} pelo Afina.`,
+    `Gerado em ${new Date().toLocaleString('pt-BR')} pelo Afina Clear.`,
     '',
     `${data.chip}, macOS ${data.macos}, ligado há ${Math.floor(data.uptime / 86400)} dias.`,
     '',
@@ -36,7 +36,7 @@ async function build() {
     '',
   ]
   if (speeds[0]) lines.push('## Internet', '', `- Último teste: ${Math.round(speeds[0].down)} Mbps baixando, ${Math.round(speeds[0].up)} Mbps enviando, responsividade ${speeds[0].rpm ?? '-'} RPM`, '')
-  if (entries.length) lines.push('## Ações recentes do Afina', '', ...entries.slice(0, 15).map((entry) => `- ${new Date(entry.time).toLocaleString('pt-BR')}: ${entry.label}`), '')
+  if (entries.length) lines.push('## Ações recentes do Afina Clear', '', ...entries.slice(0, 15).map((entry) => `- ${new Date(entry.time).toLocaleString('pt-BR')}: ${entry.label}`), '')
   return lines.filter((line) => line !== undefined).join('\n')
 }
 

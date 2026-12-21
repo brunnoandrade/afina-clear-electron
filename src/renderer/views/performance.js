@@ -79,7 +79,7 @@ views.performance = {
       h('h3', { textContent: 'Histórico: antes e depois' }),
       history.length
         ? card(history.slice(0, 20).map((entry) => row(info(entry.label, change(entry)), h('span', { className: 'num muted', textContent: when(entry.time) }))))
-        : empty('Nada feito pelo Afina ainda.'),
+        : empty('Nada feito pelo Afina Clear ainda.'),
     )
   },
 }

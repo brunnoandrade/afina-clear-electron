@@ -43,8 +43,8 @@ views.tweaks = {
         'Ajustes',
         'Opções ocultas do macOS. Desmarcar devolve o valor que você tinha antes. Finder e Dock reiniciam ao aplicar.',
         tweaks.some((item) => item.changed) &&
-          button('Restaurar tudo que o Afina mudou', async () => {
-            if (!confirm('Devolver todos os ajustes que o Afina mudou ao valor que você tinha antes?\n\nFinder e Dock vão reiniciar.')) return
+          button('Restaurar tudo que o Afina Clear mudou', async () => {
+            if (!confirm('Devolver todos os ajustes que o Afina Clear mudou ao valor que você tinha antes?\n\nFinder e Dock vão reiniciar.')) return
             toast(`${await call('tweaks.restoreAll')} ajustes restaurados.`)
             await render()
           }),

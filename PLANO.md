@@ -1,4 +1,4 @@
-# Plano de trabalho: Afina
+# Plano de trabalho: Afina Clear
 
 Central de análise e desempenho do Mac. Prioridade: **deixar o Mac mais rápido**. Limpar é meio, não fim.
 

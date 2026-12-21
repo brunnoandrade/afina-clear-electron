@@ -16,7 +16,7 @@ views.report = {
       ariaLabel: 'Ligar alertas',
       onchange: async () => {
         await call('alerts.set', { enabled: enabled.checked })
-        toast(enabled.checked ? 'Alertas ligados. O Afina continua na barra de menus quando você fecha a janela.' : 'Alertas desligados.')
+        toast(enabled.checked ? 'Alertas ligados. O Afina Clear continua na barra de menus quando você fecha a janela.' : 'Alertas desligados.')
       },
     })
 
@@ -31,7 +31,7 @@ views.report = {
       ),
       h('div', { className: 'toolbar', style: 'margin-top: 12px' }, button('Enviar notificação de teste', () => call('alerts.test'))),
       h('h3', { textContent: 'Relatório' }),
-      h('p', { className: 'muted', style: 'margin-bottom: 10px', textContent: 'Um arquivo de texto com a nota, os problemas, a memória por app, a bateria, a internet e o que o Afina fez. Fica só com você.' }),
+      h('p', { className: 'muted', style: 'margin-bottom: 10px', textContent: 'Um arquivo de texto com a nota, os problemas, a memória por app, a bateria, a internet e o que o Afina Clear fez. Fica só com você.' }),
       h('div', { className: 'toolbar' }, button('Salvar relatório', async () => {
         const file = await call('report.save')
         if (file) toast(`Relatório salvo em ${file}`)

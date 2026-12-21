@@ -57,7 +57,7 @@ views.charts = {
     show(
       header(
         'Gráficos',
-        'Coletados a cada 30 segundos enquanto o Afina está aberto, guardados por 7 dias.',
+        'Coletados a cada 30 segundos enquanto o Afina Clear está aberto, guardados por 7 dias.',
         toggle('1 hora', chartState.hours === 1, () => (chartState.hours = 1)),
         toggle('24 horas', chartState.hours === 24, () => (chartState.hours = 24)),
         toggle('7 dias', chartState.hours === 168, () => (chartState.hours = 168)),
