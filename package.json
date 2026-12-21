@@ -6,14 +6,18 @@
   "description": "Manutenção, limpeza, ajustes e perfis de jogo para macOS",
   "main": "src/main/main.js",
   "scripts": {
-    "start": "electron .",
-    "test": "node --test test/*.test.js",
-    "test:e2e": "node --test test/e2e/app.e2e.js",
-    "build": "electron-packager . \"Afina Clear\" --platform=darwin --arch=arm64 --icon=assets/icon.icns --out=dist --overwrite --app-bundle-id=br.com.brunnoandrade.afina --ignore=\"^/(test|dist|PLANO\\.md)\" && codesign --force --deep --sign - \"dist/Afina Clear-darwin-arm64/Afina Clear.app\""
+    "compile": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "tsc && electron .",
+    "test": "tsc && node --test test/*.test.js",
+    "test:e2e": "tsc && node --test test/e2e/app.e2e.js",
+    "build": "tsc && electron-packager . \"Afina Clear\" --platform=darwin --arch=arm64 --icon=assets/icon.icns --out=dist --overwrite --app-bundle-id=br.com.brunnoandrade.afina --ignore=\"^/(test|dist|PLANO\\.md|tsconfig\\.json)|\\.ts$\" && codesign --force --deep --sign - \"dist/Afina Clear-darwin-arm64/Afina Clear.app\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
+    "@types/node": "^26.6.12",
     "electron": "^45.8.2",
-    "playwright": "^1.66.1"
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
   }
 }

@@ -1,12 +1,15 @@
 # Afina Clear
 
-Central de análise e desempenho do Mac.
+Central de análise e desempenho do Mac, escrita em TypeScript sobre Electron.
+
+O código fica em `.ts`; o `tsc` gera os `.js` ao lado (ignorados pelo git). Todos os comandos abaixo compilam antes de rodar.
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
-| `npm start` | Abre o app |
+| `npm start` | Compila e abre o app |
+| `npm run typecheck` | Só confere os tipos, sem gerar arquivos |
 | `npm test` | Testa a leitura dos comandos e a trava de segurança |
 | `npm run test:e2e` | Clica nas telas com dados falsos, sem tocar no sistema |
 | `npm run build` | Gera `dist/Afina Clear-darwin-arm64/Afina Clear.app` |
